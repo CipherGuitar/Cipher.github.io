@@ -1,0 +1,26 @@
+{
+  "name": "Cipher: sua biblioteca de cifras",
+  "short_name": "Cipher",
+  "description": "Guarde suas cifras, transponha o tom, use capo, role a letra sozinho e afine o instrumento.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "categories": ["music", "utilities"],
+  "background_color": "#070b09",
+  "theme_color": "#040706",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Afinador", "short_name": "Afinador", "description": "Abrir o afinador", "url": "./?abrir=afinador",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Nova cifra", "short_name": "Nova cifra", "description": "Adicionar uma cifra", "url": "./?abrir=nova",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
