@@ -338,6 +338,24 @@ dialog p{margin:8px 0}
 #tdlg select optgroup{background:#101813;color:#8ca397;font-style:normal;font-weight:700}
 #tdlg select option{font-weight:600}
 
+/* ============ Compartilhar ============ */
+.crow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 2px}
+.crow .count{margin:0}
+.crow .btn{height:36px;padding:0 14px}
+.crow .btn .ic{width:16px;height:16px}
+.shl{max-height:min(36vh,300px);overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.shr{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.shr:last-child{border-bottom:0}
+.shr:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.shr input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--accent);cursor:pointer}
+.shr input:disabled{cursor:default}
+.shr .im b{font-size:15px}
+.shr .badge{margin-left:auto}
+.shact{display:flex;flex-wrap:wrap;gap:8px}
+.shact .btn:disabled{opacity:.4;cursor:default}
+.shact .btn:disabled:hover{border-color:var(--line2)}
+.shact .btn .ic{width:16px;height:16px}
+
 /* ============ Splash ============ */
 .cipher-splash{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:hidden;
   background:radial-gradient(ellipse at 50% 48%,#101b17 0%,#080b0a 52%,#030504 100%);color:#fff;transition:opacity .55s ease,visibility .55s ease}
@@ -621,9 +639,9 @@ function renderHome(){
     <button class="ib" id="tu" aria-label="Afinador">${ic(I.gauge)}<span class="lb">Afinador</span></button>
     ${cloudBtn()}</div></div>`;
   $('#app').innerHTML=`<label class="search">${ic(I.search)}<input type="search" id="q" aria-label="Buscar música ou artista" placeholder="Buscar música ou artista" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label>
-    <div class="count" id="cnt"></div><div id="lst"></div>
+    <div class="crow"><div class="count" id="cnt"></div>${songs.length?`<button class="btn" id="shr" aria-label="Compartilhar cifras">${ic(I.share)}Compartilhar</button>`:''}</div><div id="lst"></div>
     ${songs.length?`<button class="fab" id="add">${ic(I.plus)}Nova cifra</button>`:''}`;
-  const add=$('#add');if(add)add.onclick=()=>edit(null);
+  const add=$('#add');if(add)add.onclick=()=>edit(null);const shr=$('#shr');if(shr)shr.onclick=()=>shareDialog();
   $('#cl').onclick=driveDialog;$('#tu').onclick=()=>tuner();$('#ch').onclick=()=>chordsDialog();
   const ins=$('#ins');if(ins)ins.onclick=installApp;
   $('#q').oninput=e=>{q=e.target.value;refreshList()};
@@ -636,7 +654,7 @@ function renderSong(s){
   const html=lines.map(l=>isChordLine(l)?chordLineHTML(l):/^\s*\[.*\]\s*$/.test(l)?`<span class="s">${esc(l)}</span>`:esc(l)).join('\n');
   const sug=s.capo===0?capoSuggestions(s,sound):[];
   const soundKey=keyName(s.key,sound);
-  $('#bar').innerHTML=`<div class="top-in"><button class="ib" id="back" aria-label="Voltar à biblioteca">${ic(I.back)}<span class="lb">Voltar</span></button><div class="tt">${esc(s.title)}</div><div class="acts"><button class="ib" id="ed" aria-label="Editar cifra">${ic(I.edit)}<span class="lb">Editar</span></button><button class="ib del" id="rm" aria-label="Excluir cifra">${ic(I.trash)}</button></div></div>`;
+  $('#bar').innerHTML=`<div class="top-in"><button class="ib" id="back" aria-label="Voltar à biblioteca">${ic(I.back)}<span class="lb">Voltar</span></button><div class="tt">${esc(s.title)}</div><div class="acts"><button class="ib" id="sh" aria-label="Compartilhar cifra">${ic(I.share)}<span class="lb">Compartilhar</span></button><button class="ib" id="ed" aria-label="Editar cifra">${ic(I.edit)}<span class="lb">Editar</span></button><button class="ib del" id="rm" aria-label="Excluir cifra">${ic(I.trash)}</button></div></div>`;
   $('#app').innerHTML=`<div class="hd">${cover(s,'big')}<div><h2>${esc(s.title)}</h2><div class="artist">${esc(s.artist||'Sem artista')}</div>
     <div class="links">${s.url?`<a href="${esc(s.url)}" target="_blank" rel="noopener">Abrir no Cifra Club</a>`:''}<a href="https://open.spotify.com/search/${encodeURIComponent(s.title+' '+(s.artist||''))}" target="_blank" rel="noopener">Ouvir no Spotify</a></div></div></div>
   <div class="tools">
@@ -653,7 +671,7 @@ function renderSong(s){
   <div class="dock"><button class="play ${autoOn?'on':''}" id="as">${playHTML(autoOn)}</button><label class="spd"><span>Velocidade</span><input type="range" id="sp" min="1" max="10" value="${s.sp||3}" aria-label="Velocidade da rolagem"><span id="spv">${s.sp||3}</span></label></div>`;
   const set=o=>{const y=scrollY;Object.assign(s,o,{updatedAt:Date.now()});save();render();scrollTo(0,y)};
   $('#back').onclick=()=>{stopAuto();view='list';render();scrollTo(0,listY)};
-  $('#ed').onclick=()=>edit(s);
+  $('#ed').onclick=()=>edit(s);$('#sh').onclick=()=>shareDialog(s.id);
   $('#rm').onclick=()=>{if(confirm('Excluir esta cifra?')){songs=songs.filter(x=>x!==s);markDeleted(s.id);save();view='list';render();scrollTo(0,listY)}};
   $('#tm').onclick=()=>set({st:s.st-1});$('#tp').onclick=()=>set({st:s.st+1});$('#tr').onclick=()=>set({st:0});
   $('#ks').onchange=e=>set({st:+e.target.value});
@@ -1298,6 +1316,134 @@ function backup(){
   $('#im').onclick=()=>{try{const a=JSON.parse($('#bx').value);if(!Array.isArray(a))throw 0;const ids=new Set(songs.map(x=>x.id));a.forEach(x=>{if(x&&x.id&&x.text&&!ids.has(x.id))songs.push(x)});save();d.close();render()}catch(e){alert('Backup inválido.')}};
 }
 
+/* ===================== Compartilhar cifras ===================== */
+/* Sem servidor: as cifras vão dentro do próprio link (comprimidas). Quem abre vê a lista e adiciona à biblioteca. */
+const SHMAX=6000;
+const b64u=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');t+='='.repeat((4-t.length%4)%4);const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function pipeBytes(stream,bytes){const w=stream.writable.getWriter();w.write(bytes).catch(()=>{});w.close().catch(()=>{});return new Uint8Array(await new Response(stream.readable).arrayBuffer())}
+const shareObj=s=>({t:s.title,a:s.artist||'',k:s.key,x:s.text,u:s.url||'',o:s.st||0,c:s.capo||0});
+async function packSongs(list){
+  const raw=new TextEncoder().encode(JSON.stringify({v:1,s:list.map(shareObj)}));
+  if(window.CompressionStream){try{return 'z'+b64u(await pipeBytes(new CompressionStream('deflate-raw'),raw))}catch(e){}}
+  return 'p'+b64u(raw);
+}
+async function unpackSongs(code){
+  let u=unb64u(code.slice(1));
+  if(code[0]==='z'){if(!window.DecompressionStream)throw new Error('nozip');u=await pipeBytes(new DecompressionStream('deflate-raw'),u)}
+  return normList(JSON.parse(new TextDecoder().decode(u)).s);
+}
+/* tudo que chega de fora é validado: tipos, tamanhos e só links http(s) */
+function normSong(x){
+  if(!x||typeof x!=='object')return null;
+  const text=String(x.text??x.x??'').replace(/\r/g,'').slice(0,80000),title=String(x.title??x.t??'').trim().slice(0,200);
+  if(!text.trim()||!title)return null;
+  const u=String(x.url??x.u??'').trim(),key=String(x.key??x.k??'');
+  return{title,artist:String(x.artist??x.a??'').trim().slice(0,200),text,url:/^https?:\/\//i.test(u)?u.slice(0,500):'',
+    key:/^[A-G][#b]?m?$/.test(key)?key:firstChord(text),
+    st:Math.max(-24,Math.min(24,Math.round(+(x.st??x.o)||0))),capo:Math.max(0,Math.min(11,Math.round(+(x.capo??x.c)||0)))};
+}
+const normList=a=>(Array.isArray(a)?a:[]).slice(0,60).map(normSong).filter(Boolean);
+const slugify=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'cifra';
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t)}
+  catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}
+  toast(msg);
+}
+function songAsText(s){
+  const shape=s.st-s.capo,lines=transposeText(s.hideTab?stripTabs(s.text):s.text,shape,useFlat(s.key,shape));
+  return `${s.title}${s.artist?'\n'+s.artist:''}${s.capo?'\nCapo na '+s.capo+'ª casa':''}\n\n\`\`\`\n${lines.join('\n')}\n\`\`\``;
+}
+async function sendFile(list){
+  const f=new File([JSON.stringify({cipher:1,songs:list.map(shareObj)})],(list.length===1?slugify(list[0].title):'cifras')+'.json',{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:list.length===1?list[0].title:'Cifras do Cipher'});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Arquivo salvo. Agora é só enviar para seus amigos.');
+}
+const SH={ids:new Set(),url:'',ok:false,tok:0};
+function shareMsg(list,url){
+  if(list.length===1)return `${list[0].title}${list[0].artist?' – '+list[0].artist:''}\nCifra para abrir no Cipher:\n${url}`;
+  const n=list.slice(0,8).map(s=>'• '+s.title+(s.artist?' – '+s.artist:'')).join('\n');
+  return `${list.length} cifras para abrir no Cipher:\n${n}${list.length>8?'\n• e mais '+(list.length-8):''}\n\n${url}`;
+}
+function shareDialog(pre){
+  const d=$('#dlg'),all=[...songs].sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
+  SH.ids=new Set(pre?[].concat(pre):[]);
+  d.innerHTML=`<h2 style="margin-top:0">Compartilhar cifras</h2>
+    <p class="hint" style="margin-top:0">Seu amigo recebe um link e adiciona as cifras ao Cipher dele com um toque.</p>
+    <div class="shl"><label class="shr"><input type="checkbox" id="sha"><span class="im"><b>Selecionar todas</b></span></label>
+    ${all.map(s=>`<label class="shr"><input type="checkbox" data-id="${esc(s.id)}" ${SH.ids.has(s.id)?'checked':''}><span class="im"><b>${esc(s.title)}</b><span>${esc(s.artist||'Sem artista')}</span></span></label>`).join('')}</div>
+    <p class="hint" id="shs" role="status"></p>
+    <div class="shact"><button class="btn pri" id="shs1">${ic(I.share)}Enviar</button><button class="btn" id="shw">WhatsApp</button><button class="btn" id="shc">Copiar link</button><button class="btn" id="shf">Arquivo</button><button class="btn" id="sht">Copiar texto</button></div>
+    <hr class="sep"><div class="f" style="margin-bottom:6px"><label for="shi">Recebeu um arquivo de cifras?</label><input type="file" id="shi" accept=".json,application/json"></div>
+    <div class="row end"><button class="btn" id="shx">Fechar</button></div>`;
+  if(!d.open)d.showModal();
+  const sel=()=>songs.filter(s=>SH.ids.has(s.id)),boxes=()=>[...d.querySelectorAll('[data-id]')];
+  async function upd(){
+    const list=sel(),n=list.length,tok=++SH.tok;
+    $('#sha').checked=n>0&&n===all.length;$('#sha').indeterminate=n>0&&n<all.length;
+    const set=(id,on)=>{$(id).disabled=!on};
+    if(!n){SH.url='';SH.ok=false;$('#shs').textContent='Marque as cifras que quer enviar.';['#shs1','#shw','#shc','#shf','#sht'].forEach(i=>set(i,false));return}
+    const code=await packSongs(list);if(tok!==SH.tok)return;
+    SH.url=location.protocol==='file:'?'':location.origin+location.pathname+'#c='+code;
+    SH.ok=!!SH.url&&SH.url.length<=SHMAX;
+    $('#shs').textContent=`${n} cifra${n===1?'':'s'} selecionada${n===1?'':'s'}.`+(SH.ok?'':SH.url?' São cifras demais para um link: envie como arquivo ou marque menos.':' Links só funcionam com o Cipher publicado (HTTPS). Use o arquivo ou o texto.');
+    set('#shs1',true);set('#shw',SH.ok);set('#shc',SH.ok);set('#shf',true);set('#sht',n===1);
+  }
+  d.querySelector('.shl').onchange=e=>{
+    if(e.target.id==='sha')SH.ids=new Set(e.target.checked?all.map(s=>s.id):[]),boxes().forEach(b=>b.checked=e.target.checked);
+    else if(e.target.dataset.id){e.target.checked?SH.ids.add(e.target.dataset.id):SH.ids.delete(e.target.dataset.id)}
+    upd();
+  };
+  $('#shs1').onclick=async()=>{
+    const list=sel();if(!list.length)return;
+    if(!SH.ok){sendFile(list);return}
+    const data={title:list.length===1?list[0].title:'Cifras do Cipher',text:shareMsg(list,'').trim(),url:SH.url};
+    if(navigator.share){try{await navigator.share(data)}catch(e){if(e.name!=='AbortError')copyText(shareMsg(list,SH.url),'Link copiado')}}
+    else copyText(shareMsg(list,SH.url),'Link copiado. Cole na conversa.');
+  };
+  $('#shw').onclick=()=>{const l=sel();if(l.length&&SH.ok)window.open('https://wa.me/?text='+encodeURIComponent(shareMsg(l,SH.url)),'_blank','noopener')};
+  $('#shc').onclick=()=>{if(SH.ok)copyText(SH.url,'Link copiado')};
+  $('#shf').onclick=()=>{const l=sel();if(l.length)sendFile(l)};
+  $('#sht').onclick=()=>{const l=sel();if(l.length===1)copyText(songAsText(l[0]),'Texto copiado. Cole no WhatsApp: a cifra mantém o alinhamento.')};
+  $('#shx').onclick=()=>d.close();
+  $('#shi').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{const j=JSON.parse(await f.text()),l=normList(Array.isArray(j)?j:j.songs);if(!l.length)throw 0;importDialog(l)}
+    catch(err){toast('Esse arquivo não parece ser de cifras do Cipher.')}
+    e.target.value='';
+  };
+  upd();
+}
+function importDialog(list){
+  const d=$('#dlg'),have=new Map(songs.map(s=>[norm(s.title)+'|'+norm(s.artist||''),s]));
+  const rows=list.map(x=>{const e=have.get(norm(x.title)+'|'+norm(x.artist));return{x,dup:!!e&&e.text.trim()===x.text.trim(),diff:!!e&&e.text.trim()!==x.text.trim()}});
+  const fresh=rows.filter(r=>!r.dup).length;
+  d.innerHTML=`<h2 style="margin-top:0">${list.length===1?'Cifra recebida':'Cifras recebidas'}</h2>
+    <p class="hint" style="margin-top:0">Escolha o que adicionar à sua biblioteca. Nada é alterado nas cifras que você já tem.</p>
+    <div class="shl">${rows.map((r,i)=>`<label class="shr"><input type="checkbox" data-i="${i}" ${r.dup?'disabled':'checked'}><span class="im"><b>${esc(r.x.title)}</b><span>${esc(r.x.artist||'Sem artista')}${r.dup?'. Já está na sua biblioteca':r.diff?'. Outra versão da que você tem':''}</span></span><span class="badge"><b>${esc(keyName(r.x.key,r.x.st))}</b>${r.x.capo?`<i>capo ${r.x.capo}</i>`:''}</span></label>`).join('')}</div>
+    <div class="row end" style="margin-top:14px"><button class="btn" id="imx">${fresh?'Agora não':'Fechar'}</button>${fresh?'<button class="btn pri" id="imo">Adicionar à biblioteca</button>':''}</div>`;
+  if(!d.open)d.showModal();
+  $('#imx').onclick=()=>d.close();
+  const imo=$('#imo');if(!imo)return;
+  const sync=()=>{imo.disabled=!d.querySelector('[data-i]:checked')};d.querySelector('.shl').onchange=sync;
+  imo.onclick=()=>{
+    const add=[...d.querySelectorAll('[data-i]:checked')].map(b=>rows[+b.dataset.i].x);if(!add.length)return;
+    const now=Date.now(),made=add.map((x,i)=>({id:now.toString(36)+i+Math.random().toString(36).slice(2,5),updatedAt:now,fs:14,...x}));
+    songs.push(...made);save();d.close();
+    if(made.length===1){cur=made[0].id;view='song'}else view='list';
+    render();scrollTo(0,0);toast(made.length===1?'Cifra adicionada à sua biblioteca.':made.length+' cifras adicionadas à sua biblioteca.');
+  };
+}
+async function checkIncoming(){
+  const m=location.hash.match(/^#c=([zp][A-Za-z0-9_-]+)$/);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  try{const l=await unpackSongs(m[1]);if(!l.length)throw 0;importDialog(l)}
+  catch(e){toast(e&&e.message==='nozip'?'Seu navegador não abre esse link. Peça o arquivo da cifra.':'Esse link está incompleto ou inválido. Peça para enviarem de novo.')}
+}
+
 /* ===================== Google Drive: login e sincronização ===================== */
 const GSCOPE='openid email profile https://www.googleapis.com/auth/drive.file';
 const DRIVE_FILE='cipher-biblioteca.json',GAPI='https://www.googleapis.com/drive/v3',GUP='https://www.googleapis.com/upload/drive/v3';
@@ -1578,6 +1724,8 @@ function startDrive(){
 $('#splashLogo').src=LOGO;
 render();
 startDrive();
+setTimeout(checkIncoming,location.hash.startsWith('#c=')?1100:0);
+addEventListener('hashchange',checkIncoming);
 (function(){
   const go=new URLSearchParams(location.search).get('abrir');
   if(!go)return;
