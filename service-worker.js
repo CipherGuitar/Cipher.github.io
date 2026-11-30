@@ -1,5 +1,5 @@
 /* Cipher: service worker (abre offline e atualiza sozinho quando há internet) */
-const CACHE='cipher-v3';
+const CACHE='cipher-v4';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./favicon-32.png'];
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const CDN=[PDFJS+'pdf.min.js',PDFJS+'pdf.worker.min.js'];

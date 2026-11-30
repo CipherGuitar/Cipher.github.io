@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cipher: sua biblioteca de cifras</title>
-<meta name="description" content="Guarde suas cifras, transponha o tom, use capo, role a letra sozinho e afine o instrumento.">
+<meta name="description" content="Guarde suas cifras, transponha o tom, use capo, role a letra sozinho afine o instrumento e consulte acordes.">
 <meta name="theme-color" content="#040706">
 <meta name="color-scheme" content="dark light">
 <meta name="application-name" content="Cipher">
@@ -87,7 +87,7 @@ a{color:var(--accent)}
   .ib.neon{width:auto;padding:0 13px}
   .ib.neon .lb{display:inline}
 }
-@media (max-width:379px){.ib.neon{width:38px;padding:0}.ib.neon .lb{display:none}}
+@media (max-width:419px){.ib.neon{width:38px;padding:0}.ib.neon .lb{display:none}}
 
 /* ============ Biblioteca ============ */
 .wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:16px 16px calc(132px + env(safe-area-inset-bottom,0px))}
@@ -238,7 +238,7 @@ dialog p{margin:8px 0}
 .tmsg.ok{color:var(--neon)}.tmsg.far,.tmsg.near{color:var(--warn)}
 .pegs{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:4px;justify-items:center;max-width:calc(var(--n,6)*68px);margin:16px auto 0}
 .peg{width:100%;max-width:60px;display:grid;justify-items:center;gap:5px;padding:0;border:0;background:none;cursor:pointer}
-.peg b{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.04);
+.peg b{display:grid;place-items:center;width:min(50px,100%);height:auto;aspect-ratio:1;border-radius:50%;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.04);
   font:800 17px var(--sans);transition:background .15s,border-color .15s,box-shadow .15s,color .15s}
 .peg small{font:600 11px var(--sans);color:var(--mute)}
 .peg:hover b{border-color:rgba(255,255,255,.5)}
@@ -259,6 +259,84 @@ dialog p{margin:8px 0}
   @keyframes sheet{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ============ Acordes ============ */
+.ch{cursor:pointer;border-radius:5px;touch-action:manipulation;transition:background .12s,color .12s,box-shadow .12s}
+@media (hover:hover){.ch:hover{background:color-mix(in srgb,var(--accent) 18%,transparent)}}
+.ch.on{background:var(--accent);color:var(--accent-ink);box-shadow:0 0 0 2px var(--accent)}
+.cd{display:block;width:100%;height:auto;color:var(--ink)}
+.cd .cs{stroke:currentColor;opacity:.55;fill:none}
+.cd .cf{stroke:currentColor;opacity:.24;stroke-width:1.2;fill:none}
+.cd .cn{stroke:currentColor;stroke-width:4.5;stroke-linecap:round}
+.cd .cm{fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linecap:round}
+.cd .dt{fill:var(--accent)}
+.cd .fg{fill:var(--accent-ink);font:800 9.5px var(--sans);text-anchor:middle}
+.cd .bf{fill:var(--mute);font:700 11px var(--sans);text-anchor:middle}
+.cpop{position:absolute;z-index:40;width:224px;padding:12px 10px 10px;border-radius:20px;background:var(--surface);color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line2));
+  box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 28px rgba(32,233,120,calc(var(--glow1) * 2))}
+.cpop[hidden]{display:none}
+.cpop :focus-visible{outline-color:var(--accent)}
+.cp-h{display:flex;align-items:center;gap:8px;padding:0 2px 0 6px}
+.cp-n{font:800 24px/1.1 var(--sans);letter-spacing:-.035em;color:var(--accent)}
+.cp-pos{margin-left:auto;color:var(--mute);font:600 12.5px var(--sans);font-variant-numeric:tabular-nums}
+.cp-x{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);cursor:pointer}
+.cp-x:hover{border-color:var(--accent)}
+.cp-x .ic{width:14px;height:14px}
+.cp-h .cp-x{margin-left:auto}.cp-pos+.cp-x{margin-left:0}
+.cp-b{display:grid;grid-template-columns:30px 1fr 30px;align-items:center;margin-top:2px}
+.cp-b .cd{max-width:120px;margin:0 auto}
+.cp-a{display:grid;place-items:center;width:30px;height:56px;padding:0;border:0;border-radius:12px;background:none;color:var(--mute);cursor:pointer}
+.cp-a:hover{color:var(--accent);background:var(--surface2)}
+.cp-a.off{visibility:hidden}
+.cp-a .ic{width:18px;height:18px}
+.cp-l{text-align:center;color:var(--mute);font:600 12.5px var(--sans)}
+.cp-m{margin:6px 6px 0;color:var(--mute);font:12.5px/1.4 var(--sans);text-align:center}
+.cp-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 6px 0;border-top:1px solid var(--line)}
+.cp-t{display:flex;flex-wrap:wrap;gap:2px 9px;font:700 13px var(--sans)}
+.cp-t i{font-style:normal}
+.cp-f button{padding:0;border:0;background:none;color:var(--accent);font:700 13px var(--sans);cursor:pointer;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.cp-ar{position:absolute;left:var(--ax,50%);width:14px;height:14px;background:var(--surface);transform:translateX(-50%) rotate(45deg);
+  border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line2))}
+.cpop.up .cp-ar{bottom:-8px;border-top:0;border-left:0}
+.cpop.dn .cp-ar{top:-8px;border-bottom:0;border-right:0}
+@media (prefers-reduced-motion:no-preference){
+  .cpop.up{transform-origin:var(--ax,50%) 100%;animation:cpin .16s ease-out}
+  .cpop.dn{transform-origin:var(--ax,50%) 0;animation:cpin .16s ease-out}
+  @keyframes cpin{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+  #cdlg[open]{animation:sheet .24s cubic-bezier(.2,.8,.2,1)}
+}
+#cdlg{width:min(480px,100%);padding:0;overflow:auto}
+.cin{padding:18px 20px calc(22px + env(safe-area-inset-bottom,0px))}
+#ccl{display:inline-grid;place-items:center;padding:0;color:var(--ink)}
+#ccl .ic{width:18px;height:18px}
+.cin .search{margin-top:14px}
+.cin .hint{min-height:20px;margin:6px 4px 0}
+.croots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}
+.cr{display:grid;justify-items:center;align-content:center;gap:2px;height:48px;padding:0;border-radius:14px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;font:800 17px/1 var(--sans)}
+.cr small{min-height:11px;color:var(--faint);font:600 11px/1 var(--sans)}
+.cr:hover{border-color:var(--accent)}
+.cr.on{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
+.cr.on small{color:inherit;opacity:.72}
+.cquals{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.cq{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;font:700 14px var(--sans)}
+.cq:hover{border-color:var(--accent)}
+.cq.on{background:var(--accent);border-color:transparent;color:var(--accent-ink);font-weight:800}
+.cview{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.cvt{display:flex;align-items:center;gap:16px}
+.cvt h3{margin:0;font:800 38px/1 var(--sans);letter-spacing:-.045em;color:var(--accent)}
+.cvq{display:block;font:700 15px var(--sans)}
+.cvn{display:flex;flex-wrap:wrap;gap:0 10px;margin-top:2px;color:var(--mute);font:600 14px var(--sans)}
+.cvn i{font-style:normal}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:14px}
+.vcard{margin:0;padding:12px 8px 10px;border-radius:18px;background:var(--surface);border:1px solid var(--line);text-align:center}
+.vcard .cd{max-width:116px;margin:0 auto}
+.vcard figcaption{margin-top:4px;color:var(--mute);font:600 12.5px var(--sans)}
+@media (max-width:560px){
+  #cdlg{margin:auto 0 0;width:100%;max-width:100%;max-height:92vh;border-radius:26px 26px 0 0;border-bottom:0}
+}
+#tdlg select optgroup{background:#101813;color:#8ca397;font-style:normal;font-weight:700}
+#tdlg select option{font-weight:600}
 
 /* ============ Splash ============ */
 .cipher-splash{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:hidden;
@@ -291,7 +369,9 @@ dialog p{margin:8px 0}
 
 <dialog id="dlg"></dialog>
 <dialog id="tdlg" aria-label="Afinador"></dialog>
+<dialog id="cdlg" aria-label="Biblioteca de acordes"></dialog>
 <div id="toast" class="toast" popover="manual" role="status"></div>
+<div id="cpop" class="cpop" role="dialog" hidden></div>
 
 <script>
 /* ===== CONFIGURAÇÃO: ID do cliente Google (veja o passo a passo). Termina em .apps.googleusercontent.com ===== */
@@ -470,6 +550,8 @@ const I={
   pause:'<rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/>',
   share:'<path d="M12 15V4M8.5 7.5L12 4l3.5 3.5"/><path d="M7 11H6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/>',
   cloud:'<path d="M7 18a4 4 0 0 1-.7-7.94A5.5 5.5 0 0 1 17.2 8.7 4.65 4.65 0 0 1 17.5 18H7z"/>',
+  chord:'<path d="M6.5 4v16M12 4v16M17.5 4v16M4.5 4h15M4.5 10h15M4.5 16h15"/><circle cx="9.25" cy="13" r="1.6" fill="currentColor" stroke="none"/><circle cx="14.75" cy="7" r="1.6" fill="currentColor" stroke="none"/>',
+  next:'<path d="M9 5l7 7-7 7"/>',
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'
 };
 const ic=p=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
@@ -535,13 +617,14 @@ function renderHome(){
   stopAuto();
   $('#bar').innerHTML=`<div class="top-in"><div class="brand"><img class="brand-logo" src="${LOGO}" alt=""><b>C<span>i</span>pher</b></div><div class="acts">
     ${isStandalone()||installedNow?'':`<button class="ib neon" id="ins" aria-label="Instalar o Cipher na tela inicial">${ic(I.install)}<span class="lb">Instalar</span></button>`}
+    <button class="ib" id="ch" aria-label="Biblioteca de acordes">${ic(I.chord)}<span class="lb">Acordes</span></button>
     <button class="ib" id="tu" aria-label="Afinador">${ic(I.gauge)}<span class="lb">Afinador</span></button>
     ${cloudBtn()}</div></div>`;
   $('#app').innerHTML=`<label class="search">${ic(I.search)}<input type="search" id="q" aria-label="Buscar música ou artista" placeholder="Buscar música ou artista" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label>
     <div class="count" id="cnt"></div><div id="lst"></div>
     ${songs.length?`<button class="fab" id="add">${ic(I.plus)}Nova cifra</button>`:''}`;
   const add=$('#add');if(add)add.onclick=()=>edit(null);
-  $('#cl').onclick=driveDialog;$('#tu').onclick=()=>tuner();
+  $('#cl').onclick=driveDialog;$('#tu').onclick=()=>tuner();$('#ch').onclick=()=>chordsDialog();
   const ins=$('#ins');if(ins)ins.onclick=installApp;
   $('#q').oninput=e=>{q=e.target.value;refreshList()};
   refreshList();
@@ -550,7 +633,7 @@ function renderSong(s){
   const sound=s.st,shape=s.st-s.capo;
   const flat=useFlat(s.key,shape);
   const tabs=hasTabs(s.text);const lines=transposeText(s.hideTab?stripTabs(s.text):s.text,shape,flat);
-  const html=lines.map(l=>isChordLine(l)?`<span class="c">${esc(l)}</span>`:/^\s*\[.*\]\s*$/.test(l)?`<span class="s">${esc(l)}</span>`:esc(l)).join('\n');
+  const html=lines.map(l=>isChordLine(l)?chordLineHTML(l):/^\s*\[.*\]\s*$/.test(l)?`<span class="s">${esc(l)}</span>`:esc(l)).join('\n');
   const sug=s.capo===0?capoSuggestions(s,sound):[];
   const soundKey=keyName(s.key,sound);
   $('#bar').innerHTML=`<div class="top-in"><button class="ib" id="back" aria-label="Voltar à biblioteca">${ic(I.back)}<span class="lb">Voltar</span></button><div class="tt">${esc(s.title)}</div><div class="acts"><button class="ib" id="ed" aria-label="Editar cifra">${ic(I.edit)}<span class="lb">Editar</span></button><button class="ib del" id="rm" aria-label="Excluir cifra">${ic(I.trash)}</button></div></div>`;
@@ -583,12 +666,270 @@ function renderSong(s){
   $('#sp').oninput=e=>{s.sp=+e.target.value;s.updatedAt=Date.now();speed=s.sp;$('#spv').textContent=s.sp;save()};
   $('#fm').onclick=()=>set({fs:Math.max(10,(s.fs||14)-1)});$('#fp').onclick=()=>set({fs:Math.min(30,(s.fs||14)+1)});
   document.querySelectorAll('[data-capo]').forEach(b=>b.onclick=()=>set({capo:+b.dataset.capo}));
+  const sh=$('.sheet');
+  sh.onclick=e=>{const t=e.target.closest('.ch');if(t)showChordPop(t.dataset.c,t,s.capo)};
+  sh.addEventListener('scroll',closeChordPop,{passive:true});
 }
 function render(){
+  closeChordPop();
   const s=view==='song'?songs.find(x=>x.id===cur):null;
   if(view==='song'&&!s)view='list';
   document.body.dataset.view=view;
   view==='song'?renderSong(s):renderHome();
+}
+
+/* ===================== Biblioteca de acordes ===================== */
+/* Formas de violão (da 6ª à 1ª corda; -1 = abafada, 0 = solta). Os moldes valem para qualquer nota:
+   a casa de partida é calculada pela fundamental. */
+const CQS=[
+  {id:'maj',suf:'',nome:'Maior',iv:[0,4,7]},
+  {id:'m',suf:'m',nome:'Menor',iv:[0,3,7]},
+  {id:'7',suf:'7',nome:'Com sétima',iv:[0,4,7,10]},
+  {id:'m7',suf:'m7',nome:'Menor com sétima',iv:[0,3,7,10]},
+  {id:'maj7',suf:'7M',nome:'Sétima maior',iv:[0,4,7,11]},
+  {id:'sus4',suf:'sus4',nome:'Suspenso de quarta',iv:[0,5,7]},
+  {id:'sus2',suf:'sus2',nome:'Suspenso de segunda',iv:[0,2,7]},
+  {id:'6',suf:'6',nome:'Com sexta',iv:[0,4,7,9]},
+  {id:'m6',suf:'m6',nome:'Menor com sexta',iv:[0,3,7,9]},
+  {id:'9',suf:'9',nome:'Com nona',iv:[0,4,7,10,2]},
+  {id:'m9',suf:'m9',nome:'Menor com nona',iv:[0,3,7,10,2]},
+  {id:'add9',suf:'add9',nome:'Com nona adicionada',iv:[0,4,7,2]},
+  {id:'dim',suf:'dim',nome:'Diminuto',iv:[0,3,6]},
+  {id:'dim7',suf:'dim7',nome:'Diminuto com sétima',iv:[0,3,6,9]},
+  {id:'m7b5',suf:'m7(b5)',nome:'Meio-diminuto',iv:[0,3,6,10]},
+  {id:'aug',suf:'aug',nome:'Aumentado',iv:[0,4,8]},
+  {id:'5',suf:'5',nome:'Power chord',iv:[0,7]},
+  {id:'7sus4',suf:'7sus4',nome:'Sétima suspensa',iv:[0,5,7,10]}
+];
+const CSH=[
+  {r:4,b:1,t:{maj:[0,2,2,1,0,0],m:[0,2,2,0,0,0],'7':[0,2,0,1,0,0],m7:[0,2,0,0,0,0],maj7:[0,2,1,1,0,0],sus4:[0,2,2,2,0,0],'6':[0,2,2,1,2,0],m6:[0,2,2,0,2,0],'9':[0,2,0,1,0,2],m9:[0,2,0,0,0,2],m7b5:[0,1,0,0,-1,-1],aug:[0,3,2,1,1,0],'5':[0,2,2,-1,-1,-1],'7sus4':[0,2,0,2,0,0]}},
+  {r:9,b:1,t:{maj:[-1,0,2,2,2,0],m:[-1,0,2,2,1,0],'7':[-1,0,2,0,2,0],m7:[-1,0,2,0,1,0],maj7:[-1,0,2,1,2,0],sus4:[-1,0,2,2,3,0],sus2:[-1,0,2,2,0,0],'6':[-1,0,2,2,2,2],m6:[-1,0,2,2,1,2],'9':[-1,0,2,4,2,3],add9:[-1,0,2,4,2,0],dim:[-1,0,1,2,1,-1],dim7:[-1,0,1,2,1,2],m7b5:[-1,0,1,0,1,-1],aug:[-1,0,3,2,2,1],'5':[-1,0,2,2,-1,-1],'7sus4':[-1,0,2,0,3,0]}},
+  {r:2,b:0,t:{maj:[-1,-1,0,2,3,2],m:[-1,-1,0,2,3,1],'7':[-1,-1,0,2,1,2],m7:[-1,-1,0,2,1,1],maj7:[-1,-1,0,2,2,2],sus4:[-1,-1,0,2,3,3],sus2:[-1,-1,0,2,3,0],'6':[-1,-1,0,2,0,2],dim:[-1,-1,0,1,3,1],aug:[-1,-1,0,3,3,2]}}
+];
+/* formas abertas que os moldes não geram (chave = nota:tipo; "casas/dedos") */
+const COPEN={
+  '0:maj':['x32010/032010'],'0:7':['x32310/032410'],'0:maj7':['x32000/032000'],'0:add9':['x32030/032040'],
+  '7:maj':['320003/210003','320033/210034'],'7:7':['320001/320001'],'7:maj7':['320002/320001'],
+  '5:maj':['xx3211/003211'],'5:maj7':['xx3210/003210'],
+  '11:7':['x21202/021304']
+};
+/* acordes com baixo trocado (chave = fundamental:tipo:baixo) */
+const CSLASH={
+  '0:maj:7':['332010/432010'],'0:maj:4':['032010/032010'],
+  '2:maj:6':['2x0232/100243'],'2:maj:9':['x00232/000132'],'2:m:9':['x00231/000231'],
+  '7:maj:11':['x20003/010002'],'7:maj:2':['xx0003/000002'],'7:maj:6':['220003/120003'],'7:maj:5':['120003/120003'],
+  '9:maj:1':['x42220/041110'],'9:maj:4':['002220/001230'],
+  '4:maj:8':['422100/423100'],'4:maj:11':['x22100/023100'],
+  '5:maj:0':['x33211/034211'],
+  '9:m:7':['302210/402310'],'9:m:4':['002210/002310'],
+  '4:m:7':['3x2000/201000'],'4:m:11':['x22000/012000']
+};
+const CALIAS={'':'maj',M:'maj',maj:'maj',m:'m',min:'m','-':'m','7':'7',m7:'m7',min7:'m7','-7':'m7',maj7:'maj7','7M':'maj7',M7:'maj7',
+  sus4:'sus4',sus:'sus4','4':'sus4',sus2:'sus2','2':'sus2','6':'6',m6:'m6',min6:'m6','9':'9','79':'9',m9:'m9',add9:'add9',add2:'add9',
+  dim:'dim',dim7:'dim7',m7b5:'m7b5',aug:'aug','+':'aug','#5':'aug','5':'5','7sus4':'7sus4','7sus':'7sus4','74':'7sus4'};
+/* entende "C#m7(b5)", "Bb7M", "G7(9)"… e devolve o tipo mais próximo que existe na biblioteca */
+function qualId(q){
+  const s=q.replace(/[()\s]/g,'').replace(/[º°]/g,'dim').replace('ø','m7b5').replace('Δ','maj7');
+  if(CALIAS[s]!==undefined)return[CALIAS[s],false];
+  let id;
+  if(/^(m(?!aj)|min|-)/.test(s))id=/b5/.test(s)?'m7b5':/7|9|11|13/.test(s)?'m7':/6/.test(s)?'m6':'m';
+  else if(/dim/.test(s))id=/7/.test(s)?'dim7':'dim';
+  else if(/aug|\+|#5/.test(s))id='aug';
+  else if(/^(maj|M|7M)/.test(s))id='maj7';
+  else if(/sus2/.test(s))id='sus2';
+  else if(/sus/.test(s))id=/7/.test(s)?'7sus4':'sus4';
+  else if(/^9/.test(s))id='9';
+  else if(/^(7|11|13)/.test(s))id='7';
+  else if(/^6/.test(s))id='6';
+  else id='maj';
+  return[id,true];
+}
+function chordInfo(name){
+  const m=String(name).trim().match(/^([A-G])([#b]?)(.*?)(?:\/([A-G])([#b]?))?$/);
+  if(!m)return null;
+  const root=m[1]+m[2],[qid,approx]=qualId(m[3]),bass=m[4]?m[4]+m[5]:null;
+  return{name:String(name).trim(),root,pc:idx(root),qid,approx,bass,bpc:bass?idx(bass):null};
+}
+/* monta uma forma: {f:casas, fi:dedos, base, barre, bi:corda onde começa a pestana, pos:casa mais baixa} */
+function mkV(f,base,barre,fi){
+  const bi=barre?f.findIndex(x=>x===base):-1;
+  if(!fi){
+    fi=f.map(()=>0);
+    const g=new Map();
+    f.forEach((x,i)=>{if(x>0&&!(barre&&x===base&&i>=bi)){if(!g.has(x))g.set(x,[]);g.get(x).push(i)}});
+    let last=barre?1:0;
+    [...g.keys()].sort((a,b)=>a-b).forEach(x=>{
+      const ids=g.get(x),rel=barre?1+x-base:last+1;
+      if(barre&&ids.length>2){const fg=Math.min(4,Math.max(last+1,rel));ids.forEach(i=>fi[i]=fg);last=fg}
+      else ids.forEach(i=>{const fg=Math.min(4,Math.max(last+1,rel));fi[i]=fg;last=fg});
+    });
+  }
+  const fr=f.filter(x=>x>0);
+  return{f,fi,base,barre,bi,pos:fr.length?Math.min(...fr):0};
+}
+const parseV=s=>{const[a,b]=s.split('/');return mkV([...a].map(c=>c==='x'?-1:+c),0,false,[...b].map(Number))};
+const cvCache={};
+function chordVoicings(c){
+  const slash=c.bpc!==null&&c.bpc!==c.pc,key=c.pc+':'+c.qid+':'+(slash?c.bpc:'');
+  if(cvCache[key])return cvCache[key];
+  let r;
+  if(slash&&CSLASH[key])r={list:CSLASH[key].map(parseV),exact:true};
+  else{
+    const all=(COPEN[c.pc+':'+c.qid]||[]).map(parseV);
+    CSH.forEach(sh=>{
+      const t=sh.t[c.qid];if(!t)return;
+      const base=((c.pc-sh.r)%12+12)%12,f=t.map(x=>x<0?-1:x+base);
+      const bar=!!sh.b&&base>0&&f[5]===base&&f.filter(x=>x===base).length>1;
+      all.push(mkV(f,base,bar));
+    });
+    let list=all.filter(v=>v.pos<=9);if(!list.length)list=all;
+    list=list.filter((v,i,a)=>a.findIndex(w=>w.f.join()===v.f.join())===i).sort((a,b)=>a.pos-b.pos);
+    r={list,exact:!slash};
+  }
+  return cvCache[key]=r;
+}
+function chordNotes(c){
+  const q=CQS.find(x=>x.id===c.qid);
+  const minor=['m','m7','m6','m9','m7b5','dim','dim7'].includes(c.qid);
+  const flat=c.root.length>1?c.root[1]==='b':FLATKEYS.has(c.root+(minor?'m':''));
+  return q.iv.map(i=>note(c.pc+i,flat));
+}
+const pretty=s=>String(s).replace(/#/g,'♯').replace(/([A-G])b/g,'$1♭');
+const vDesc=v=>v.f.map((x,i)=>`corda ${6-i} ${x<0?'abafada':x===0?'solta':'casa '+x}`).join(', ');
+function vLabel(v){return v.barre?`Pestana na casa ${v.base}`:v.f.includes(0)?'Posição aberta':`Casa ${v.pos}`}
+
+/* diagrama do acorde (SVG): cores e traços vêm do CSS, então acompanha o tema claro/escuro */
+function chordSVG(v,name){
+  const X0=26,DX=15.5,Y0=34,DY=19.5,R=6.7;
+  const fr=v.f.filter(x=>x>0),mx=fr.length?Math.max(...fr):0,mn=fr.length?Math.min(...fr):0;
+  const st=mx<=5?1:mn,sx=i=>X0+i*DX,ry=r=>Y0+r*DY;
+  let s='';
+  for(let r=0;r<=5;r++)if(!(r===0&&st===1))s+=`<line class="cf" x1="${sx(0)}" y1="${ry(r)}" x2="${sx(5)}" y2="${ry(r)}"/>`;
+  for(let i=0;i<6;i++)s+=`<line class="cs" style="stroke-width:${(1.7-i*.17).toFixed(2)}" x1="${sx(i)}" y1="${Y0}" x2="${sx(i)}" y2="${ry(5)}"/>`;
+  if(st===1)s+=`<line class="cn" x1="${sx(0)-1}" y1="${Y0}" x2="${sx(5)+1}" y2="${Y0}"/>`;
+  else s+=`<text class="bf" x="${X0-15}" y="${Y0+DY/2+4}">${st}ª</text>`;
+  v.f.forEach((x,i)=>{
+    if(x<0)s+=`<path class="cm" d="M${sx(i)-3.6} 18.4l7.2 7.2M${sx(i)+3.6} 18.4l-7.2 7.2"/>`;
+    else if(x===0)s+=`<circle class="cm" cx="${sx(i)}" cy="22" r="3.6"/>`;
+  });
+  if(v.barre){const y=ry(v.base-st)+DY/2;s+=`<rect class="dt" x="${sx(v.bi)-R}" y="${y-R}" width="${(5-v.bi)*DX+2*R}" height="${2*R}" rx="${R}"/><text class="fg" x="${sx(v.bi)}" y="${y+3.4}">1</text>`}
+  v.f.forEach((x,i)=>{
+    if(x<=0||(v.barre&&x===v.base&&i>=v.bi))return;
+    const y=ry(x-st)+DY/2;
+    s+=`<circle class="dt" cx="${sx(i)}" cy="${y}" r="${R}"/>${v.fi[i]?`<text class="fg" x="${sx(i)}" y="${y+3.4}">${v.fi[i]}</text>`:''}`;
+  });
+  return `<svg class="cd" viewBox="0 0 ${X0+5*DX+22} ${ry(5)+10}" role="img" aria-label="${esc('Acorde '+name+': '+vDesc(v))}">${s}</svg>`;
+}
+
+/* ---------- mini janela ao tocar num acorde da cifra ---------- */
+let CP={anchor:null,c:null,list:[],exact:true,i:0,capo:0};
+function closeChordPop(){
+  const p=$('#cpop');if(p)p.hidden=true;
+  document.querySelectorAll('.ch.on').forEach(e=>e.classList.remove('on'));
+  CP.anchor=null;
+}
+function placePop(){
+  const p=$('#cpop'),a=CP.anchor;
+  if(!a||!a.isConnected){closeChordPop();return}
+  const r=a.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight,bar=$('#bar')?$('#bar').offsetHeight:0,cx=r.left+r.width/2;
+  const x=Math.max(10,Math.min(innerWidth-w-10,cx-w/2)),up=r.top-h-14>bar+6,y=up?r.top-h-12:r.bottom+12;
+  p.style.left=(x+scrollX)+'px';p.style.top=(y+scrollY)+'px';
+  p.style.setProperty('--ax',Math.max(24,Math.min(w-24,cx-x))+'px');
+  p.className='cpop '+(up?'up':'dn');
+}
+function drawPop(){
+  const p=$('#cpop'),c=CP.c,v=CP.list[CP.i],n=CP.list.length,msgs=[];
+  if(CP.capo)msgs.push(`Com capo na ${CP.capo}ª casa, toque esta forma.`);
+  if(c.approx)msgs.push('Forma simplificada, sem as extensões.');
+  if(c.bass&&!CP.exact)msgs.push(`Toque ${pretty(c.bass)} no baixo.`);
+  p.setAttribute('aria-label','Acorde '+c.name);
+  p.innerHTML=`<div class="cp-h"><b class="cp-n">${esc(pretty(c.name))}</b>${n>1?`<span class="cp-pos" aria-live="polite">${CP.i+1} de ${n}</span>`:''}<button class="cp-x" id="cpx" aria-label="Fechar">${ic(I.close)}</button></div>
+    <div class="cp-b"><button class="cp-a${n>1?'':' off'}" id="cpp" aria-label="Forma anterior">${ic(I.back)}</button>${chordSVG(v,c.name)}<button class="cp-a${n>1?'':' off'}" id="cpn" aria-label="Próxima forma">${ic(I.next)}</button></div>
+    <div class="cp-l">${esc(vLabel(v))}</div>
+    ${msgs.map(m=>`<p class="cp-m">${esc(m)}</p>`).join('')}
+    <div class="cp-f"><span class="cp-t">${chordNotes(c).map(x=>`<i>${esc(pretty(x))}</i>`).join('')}</span><button id="cpl">Biblioteca</button></div><i class="cp-ar"></i>`;
+  placePop();
+}
+function showChordPop(name,el,capo){
+  const c=chordInfo(name),p=$('#cpop');if(!c)return;
+  if(CP.anchor===el&&!p.hidden){closeChordPop();return}
+  document.querySelectorAll('.ch.on').forEach(e=>e.classList.remove('on'));
+  el.classList.add('on');
+  const r=chordVoicings(c);
+  CP={anchor:el,c,list:r.list,exact:r.exact,i:0,capo:capo||0};
+  p.hidden=false;drawPop();
+}
+function chordLineHTML(l){
+  let out='',last=0,m;const re=/\S+/g;
+  while((m=re.exec(l))){
+    out+=esc(l.slice(last,m.index));last=re.lastIndex;
+    const t=m[0];
+    if(isChordTok(t)){const[a,c,b]=split(t);out+=esc(a)+`<span class="ch" data-c="${esc(c)}">${esc(c)}</span>`+esc(b)}
+    else out+=esc(t);
+  }
+  return `<span class="c">${out+esc(l.slice(last))}</span>`;
+}
+(function(){
+  const p=$('#cpop');
+  p.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const n=CP.list.length;
+    if(b.id==='cpx')closeChordPop();
+    else if(b.id==='cpp'&&n>1){CP.i=(CP.i-1+n)%n;drawPop()}
+    else if(b.id==='cpn'&&n>1){CP.i=(CP.i+1)%n;drawPop()}
+    else if(b.id==='cpl'){const nm=CP.c.name;closeChordPop();chordsDialog(nm)}
+  });
+  document.addEventListener('pointerdown',e=>{if(p.hidden||p.contains(e.target)||e.target.closest('.ch'))return;closeChordPop()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden)closeChordPop()});
+  addEventListener('resize',()=>{if(!p.hidden)placePop()});
+})();
+
+/* ---------- biblioteca completa (janela) ---------- */
+const CL={name:'C'};
+function chordsDialog(name){
+  const d=$('#cdlg');
+  CL.name=name&&chordInfo(name)?name:'C';
+  d.innerHTML=`<div class="cin"><div class="thead"><h2>Acordes</h2><button class="rb" id="ccl" aria-label="Fechar a biblioteca de acordes">${ic(I.close)}</button></div>
+    <label class="search">${ic(I.search)}<input type="search" id="cqi" aria-label="Digitar um acorde" placeholder="Digite um acorde, ex.: F#m7 ou D/F#" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+    <p class="hint" id="cqh" role="status"></p>
+    <div class="croots" id="cr" role="group" aria-label="Nota do acorde"></div>
+    <div class="cquals" id="cqs" role="group" aria-label="Tipo do acorde"></div>
+    <div class="cview" id="cvw"></div></div>`;
+  d.showModal();
+  d.onclick=e=>{if(e.target===d)d.close()};
+  $('#ccl').onclick=()=>d.close();
+  $('#cr').onclick=e=>{
+    const b=e.target.closest('[data-pc]');if(!b)return;
+    const c=chordInfo(CL.name),q=CQS.find(x=>x.id===c.qid);
+    CL.name=(c.root.length>1&&c.root[1]==='b'?NF:NS)[+b.dataset.pc]+q.suf;$('#cqi').value='';$('#cqh').textContent='';drawCL();
+  };
+  $('#cqs').onclick=e=>{
+    const b=e.target.closest('[data-q]');if(!b)return;
+    const c=chordInfo(CL.name),q=CQS.find(x=>x.id===b.dataset.q);
+    CL.name=(c.root.length>1&&c.root[1]==='b'?NF:NS)[c.pc]+q.suf;$('#cqi').value='';$('#cqh').textContent='';drawCL();
+  };
+  $('#cqi').oninput=e=>{
+    let v=e.target.value.trim();const h=$('#cqh');
+    if(!v){h.textContent='';return}
+    v=v[0].toUpperCase()+v.slice(1);
+    if(CHORD.test(v)){h.textContent='';CL.name=v;drawCL()}
+    else h.textContent='Não reconheci esse acorde. Tente algo como Am7, F#m ou D/F#.';
+  };
+  drawCL();
+}
+function drawCL(){
+  const c=chordInfo(CL.name),flat=c.root.length>1&&c.root[1]==='b',rn=(flat?NF:NS)[c.pc],q=CQS.find(x=>x.id===c.qid);
+  $('#cr').innerHTML=NS.map((n,i)=>{
+    const alt=n.length>1?(flat?n:NF[i]):'',main=n.length>1&&flat?NF[i]:n,on=i===c.pc;
+    return `<button class="cr${on?' on':''}" data-pc="${i}" aria-pressed="${on}"><span>${esc(pretty(main))}</span><small>${esc(pretty(alt))}</small></button>`;
+  }).join('');
+  $('#cqs').innerHTML=CQS.map(x=>{const on=x.id===c.qid&&!c.approx;return `<button class="cq${on?' on':''}" data-q="${x.id}" title="${x.nome}" aria-pressed="${on}">${esc(pretty(rn+x.suf))}</button>`}).join('');
+  const r=chordVoicings(c),msgs=[];
+  if(c.approx)msgs.push('Não tenho essa variação exata. Mostrei a forma mais próxima, sem as extensões.');
+  if(c.bass&&!r.exact)msgs.push(`Toque ${pretty(c.bass)} na corda mais grave.`);
+  $('#cvw').innerHTML=`<div class="cvt"><h3>${esc(pretty(c.name))}</h3><div><span class="cvq">${q.nome}${c.bass?', baixo em '+esc(pretty(c.bass)):''}</span><span class="cvn">${chordNotes(c).map(x=>`<i>${esc(pretty(x))}</i>`).join('')}</span></div></div>
+    ${msgs.map(m=>`<p class="hint">${esc(m)}</p>`).join('')}
+    <div class="vgrid">${r.list.map(v=>`<figure class="vcard">${chordSVG(v,c.name)}<figcaption>${esc(vLabel(v))}</figcaption></figure>`).join('')}</div>`;
 }
 
 /* ===================== Afinador ===================== */
@@ -632,14 +973,37 @@ const noteMidi=n=>{const m=n.match(/^([A-G])([#b]?)(\d)$/);return 12*(+m[3]+1)+B
 const midiHz=m=>440*Math.pow(2,(m-69)/12);
 const noteParts=n=>{const m=n.match(/^([A-G])([#b]?)(\d)$/);return{l:m[1]+(m[2]==='#'?'♯':m[2]==='b'?'♭':''),o:m[3]}};
 const TUNINGS=[
-  {id:'violao',nome:'Violão (padrão)',notas:['E2','A2','D3','G3','B3','E4']},
-  {id:'dropd',nome:'Violão em Drop D',notas:['D2','A2','D3','G3','B3','E4']},
-  {id:'meiotom',nome:'Violão meio tom abaixo',notas:['Eb2','Ab2','Db3','Gb3','Bb3','Eb4']},
-  {id:'cavaco',nome:'Cavaquinho',notas:['D4','G4','B4','D5']},
-  {id:'ukulele',nome:'Ukulele',notas:['G4','C4','E4','A4']},
-  {id:'baixo',nome:'Baixo de 4 cordas',notas:['E1','A1','D2','G2']},
-  {id:'cromatico',nome:'Cromático (qualquer nota)',notas:null}
+  {id:'violao',g:'Violão e guitarra',nome:'Violão padrão (EADGBE)',notas:['E2','A2','D3','G3','B3','E4']},
+  {id:'dropd',g:'Violão e guitarra',nome:'Drop D (DADGBE)',notas:['D2','A2','D3','G3','B3','E4']},
+  {id:'dadgad',g:'Violão e guitarra',nome:'DADGAD',notas:['D2','A2','D3','G3','A3','D4']},
+  {id:'ddropd',g:'Violão e guitarra',nome:'Double Drop D (DADGBD)',notas:['D2','A2','D3','G3','B3','D4']},
+  {id:'dropc',g:'Violão e guitarra',nome:'Drop C (CGCFAD)',notas:['C2','G2','C3','F3','A3','D4']},
+  {id:'meiotom',g:'Violão e guitarra',nome:'Meio tom abaixo (E♭A♭D♭G♭B♭E♭)',notas:['Eb2','Ab2','Db3','Gb3','Bb3','Eb4']},
+  {id:'tomabaixo',g:'Violão e guitarra',nome:'Um tom abaixo (DGCFAD)',notas:['D2','G2','C3','F3','A3','D4']},
+  {id:'opend',g:'Violão e guitarra',nome:'Open D (DADF♯AD)',notas:['D2','A2','D3','F#3','A3','D4']},
+  {id:'opendm',g:'Violão e guitarra',nome:'Open D menor (DADFAD)',notas:['D2','A2','D3','F3','A3','D4']},
+  {id:'openg',g:'Violão e guitarra',nome:'Open G (DGDGBD)',notas:['D2','G2','D3','G3','B3','D4']},
+  {id:'opene',g:'Violão e guitarra',nome:'Open E (EBEG♯BE)',notas:['E2','B2','E3','G#3','B3','E4']},
+  {id:'opena',g:'Violão e guitarra',nome:'Open A (EAEAC♯E)',notas:['E2','A2','E3','A3','C#4','E4']},
+  {id:'openc',g:'Violão e guitarra',nome:'Open C (CGCGCE)',notas:['C2','G2','C3','G3','C4','E4']},
+  {id:'quartas',g:'Violão e guitarra',nome:'Todas em quartas (EADGCF)',notas:['E2','A2','D3','G3','C4','F4']},
+  {id:'guit7',g:'Violão e guitarra',nome:'Guitarra de 7 cordas (BEADGBE)',notas:['B1','E2','A2','D3','G3','B3','E4']},
+  {id:'cavaco',g:'Cavaquinho, ukulele e bandolim',nome:'Cavaquinho (DGBD)',notas:['D4','G4','B4','D5']},
+  {id:'ukulele',g:'Cavaquinho, ukulele e bandolim',nome:'Ukulele (GCEA)',notas:['G4','C4','E4','A4']},
+  {id:'ukulow',g:'Cavaquinho, ukulele e bandolim',nome:'Ukulele com sol grave (GCEA)',notas:['G3','C4','E4','A4']},
+  {id:'ukubar',g:'Cavaquinho, ukulele e bandolim',nome:'Ukulele barítono (DGBE)',notas:['D3','G3','B3','E4']},
+  {id:'bandolim',g:'Cavaquinho, ukulele e bandolim',nome:'Bandolim (GDAE)',notas:['G3','D4','A4','E5']},
+  {id:'baixo',g:'Baixo',nome:'Baixo de 4 cordas (EADG)',notas:['E1','A1','D2','G2']},
+  {id:'baixo5',g:'Baixo',nome:'Baixo de 5 cordas (BEADG)',notas:['B0','E1','A1','D2','G2']},
+  {id:'baixo6',g:'Baixo',nome:'Baixo de 6 cordas (BEADGC)',notas:['B0','E1','A1','D2','G2','C3']},
+  {id:'baixodd',g:'Baixo',nome:'Baixo em Drop D (DADG)',notas:['D1','A1','D2','G2']},
+  {id:'cromatico',g:'Livre',nome:'Cromático (qualquer nota)',notas:null}
 ];
+function tuningOptions(){
+  const gs=[];
+  TUNINGS.forEach(t=>{let g=gs.find(x=>x.n===t.g);if(!g)gs.push(g={n:t.g,l:[]});g.l.push(t)});
+  return gs.map(g=>`<optgroup label="${g.n}">${g.l.map(t=>`<option value="${t.id}" ${t.id===T.id?'selected':''}>${t.nome}</option>`).join('')}</optgroup>`).join('');
+}
 const TKEY='cipher:afinacao',REFDUR=1.7;
 const G={cx:160,cy:138,r:122,max:58};
 const gpt=(a,r)=>{const t=a*Math.PI/180;return[G.cx+r*Math.sin(t),G.cy-r*Math.cos(t)]};
@@ -821,7 +1185,7 @@ function tuner(auto=true){
   T.stream=null;applyTuning(T.id);T.ang=0;T.tgt=0;T.mute=0;
   d.innerHTML=`<div class="tin">
     <div class="thead"><h2>Afinador</h2><button class="ib" id="tcl" aria-label="Fechar o afinador">${ic(I.close)}</button></div>
-    <label class="tsel"><span class="sr">Afinação</span><select id="tsel">${TUNINGS.map(t=>`<option value="${t.id}" ${t.id===T.id?'selected':''}>${t.nome}</option>`).join('')}</select></label>
+    <label class="tsel"><span class="sr">Afinação</span><select id="tsel">${tuningOptions()}</select></label>
     ${gaugeSVG()}
     <div class="tnote idle" id="tnn"><span id="tnl">–</span><small id="tno"></small></div>
     <div class="tmeta"><span id="tnc"></span><span id="tnf"></span></div>
@@ -1218,7 +1582,7 @@ startDrive();
   const go=new URLSearchParams(location.search).get('abrir');
   if(!go)return;
   try{history.replaceState(null,'',location.pathname)}catch(e){}
-  if(go==='afinador')tuner(false);else if(go==='nova')edit(null);
+  if(go==='afinador')tuner(false);else if(go==='nova')edit(null);else if(go==='acordes')chordsDialog();
 })();
 
 </script>
