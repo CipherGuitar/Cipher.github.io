@@ -768,43 +768,104 @@ function chordInfo(name){
   const root=m[1]+m[2],[qid,approx]=qualId(m[3]),bass=m[4]?m[4]+m[5]:null;
   return{name:String(name).trim(),root,pc:idx(root),qid,approx,bass,bpc:bass?idx(bass):null};
 }
-/* monta uma forma: {f:casas, fi:dedos, base, barre, bi:corda onde começa a pestana, pos:casa mais baixa} */
-function mkV(f,base,barre,fi){
-  const bi=barre?f.findIndex(x=>x===base):-1;
+/* dificuldade de uma digitação: quantos dedos, se precisa de pestana, abertura e cordas usadas */
+const OSP=[4,9,2,7,11,4];
+function vStats(f){
+  const fr=[],pl=[];f.forEach((x,i)=>{if(x>0)fr.push(i);if(x>=0)pl.push(i)});
+  const base={lo:pl[0],played:pl.length,opens:f.filter(x=>x===0).length};
+  if(!fr.length)return{...base,fingers:0,barre:false,base:0,span:0};
+  const ms=fr.map(i=>f[i]),m=Math.min(...ms),M=Math.max(...ms);
+  const runs=a=>{let n=0,pi=-9,pf=-9;a.forEach(i=>{if(!(i===pi+1&&f[i]===pf))n++;pi=i;pf=f[i]});return n};
+  const plain=runs(fr),bi=fr.filter(i=>f[i]===m);
+  let fingers=plain,barre=false;
+  if(bi.length>=2&&!f.slice(bi[0],bi[bi.length-1]+1).includes(0)){
+    const bf=1+runs(fr.filter(i=>f[i]>m));
+    if(bf<plain||(!base.opens&&bi.length>=3&&bf<=plain)){barre=true;fingers=bf}
+  }
+  return{...base,fingers,barre,base:m,span:M-m};
+}
+/* monta uma forma: {f:casas, fi:dedos, base, barre, bi/be:cordas da pestana, pos, level} */
+function mkV(f,base,barre,fi,share){
+  const bi=barre?f.findIndex(x=>x===base):-1,be=barre?f.lastIndexOf(base):-1;
   if(!fi){
     fi=f.map(()=>0);
-    const g=new Map();
-    f.forEach((x,i)=>{if(x>0&&!(barre&&x===base&&i>=bi)){if(!g.has(x))g.set(x,[]);g.get(x).push(i)}});
-    let last=barre?1:0;
+    const g=new Map(),T=[];
+    f.forEach((x,i)=>{if(x>0&&!(barre&&x===base&&i>=bi&&i<=be)){if(!g.has(x))g.set(x,[]);g.get(x).push(i)}});
     [...g.keys()].sort((a,b)=>a-b).forEach(x=>{
-      const ids=g.get(x),rel=barre?1+x-base:last+1;
-      if(barre&&ids.length>2){const fg=Math.min(4,Math.max(last+1,rel));ids.forEach(i=>fi[i]=fg);last=fg}
-      else ids.forEach(i=>{const fg=Math.min(4,Math.max(last+1,rel));fi[i]=fg;last=fg});
+      const ids=g.get(x);
+      if(share){let run=[];ids.forEach(i=>{if(run.length&&i!==run[run.length-1]+1){T.push([run,x]);run=[]}run.push(i)});T.push([run,x])}
+      else if(barre&&ids.length>2)T.push([ids,x]);
+      else ids.forEach(i=>T.push([[i],x]));
+    });
+    let last=barre?1:0;
+    T.forEach(([ids,x],k)=>{
+      const fg=Math.min(4-(T.length-1-k),Math.max(last+1,barre?1+x-base:last+1));
+      ids.forEach(i=>fi[i]=fg);last=fg;
     });
   }
-  const fr=f.filter(x=>x>0);
-  return{f,fi,base,barre,bi,pos:fr.length?Math.min(...fr):0};
+  const fr=f.filter(x=>x>0),st=vStats(f);
+  return{f,fi,base,barre,bi,be,st,pos:fr.length?Math.min(...fr):0,level:barre?'pestana':st.fingers<=3?'fácil':'médio'};
 }
 const parseV=s=>{const[a,b]=s.split('/');return mkV([...a].map(c=>c==='x'?-1:+c),0,false,[...b].map(Number))};
+/* procura todas as digitações tocáveis (janela de 4 casas, cordas seguidas, baixo certo, até 4 dedos) */
+function genVoicings(c,minStr){
+  const q=CQS.find(x=>x.id===c.qid),slash=c.bpc!==null&&c.bpc!==c.pc,bass=slash?c.bpc:c.pc;
+  const tones=q.iv.map(i=>(c.pc+i)%12),allowed=new Set(slash?tones.concat([c.bpc]):tones);
+  const req=q.iv.filter(i=>!(i===7&&q.iv.length>3)).map(i=>(c.pc+i)%12);
+  const out=[],f=[0,0,0,0,0,0];
+  const check=w=>{
+    const ix=[];f.forEach((x,i)=>{if(x>=0)ix.push(i)});
+    if(ix.length<minStr)return;
+    const lo=ix[0];
+    if(ix[ix.length-1]-lo+1!==ix.length||(OSP[lo]+f[lo])%12!==bass)return;
+    const pcs=new Set(ix.map(i=>(OSP[i]+f[i])%12));
+    if(!req.every(p=>pcs.has(p)))return;
+    const fr=f.filter(x=>x>0);if(!fr.length)return;
+    if(!(w===1?(f.includes(0)||Math.min(...fr)===1):Math.min(...fr)===w))return;
+    const st=vStats(f);if(st.fingers>4)return;
+    out.push(mkV(f.slice(),st.base,st.barre,null,true));
+  };
+  for(let w=1;w<=9;w++){
+    const opts=OSP.map(o=>{const a=[-1];if(w===1&&allowed.has(o))a.push(0);for(let x=w;x<=w+3;x++)if(allowed.has((o+x)%12))a.push(x);return a});
+    const rec=s=>{if(s===6){check(w);return}for(const x of opts[s]){f[s]=x;rec(s+1)}};
+    rec(0);
+  }
+  return out;
+}
+function scoreV(v,c){
+  const s=v.st,q=CQS.find(x=>x.id===c.qid),pcs=new Set(v.f.map((x,i)=>x<0?-1:(OSP[i]+x)%12));
+  const no5=q.iv.includes(7)&&q.iv.length>3&&!pcs.has((c.pc+7)%12);
+  return s.fingers*2+(v.barre?2.6:0)+s.span*.8+Math.max(0,4-s.played)*.9+(no5?.5:0)-s.opens*.9+(s.base>1?(s.base-1)*.3:0);
+}
 const cvCache={};
 function chordVoicings(c){
   const slash=c.bpc!==null&&c.bpc!==c.pc,key=c.pc+':'+c.qid+':'+(slash?c.bpc:'');
   if(cvCache[key])return cvCache[key];
-  let r;
-  if(slash&&CSLASH[key])r={list:CSLASH[key].map(parseV),exact:true};
+  const pool=[];
+  if(slash)(CSLASH[key]||[]).forEach(s=>pool.push([parseV(s),1]));
   else{
-    const all=(COPEN[c.pc+':'+c.qid]||[]).map(parseV);
+    (COPEN[c.pc+':'+c.qid]||[]).forEach(s=>pool.push([parseV(s),1]));
     CSH.forEach(sh=>{
       const t=sh.t[c.qid];if(!t)return;
-      const base=((c.pc-sh.r)%12+12)%12,f=t.map(x=>x<0?-1:x+base);
-      const bar=!!sh.b&&base>0&&f[5]===base&&f.filter(x=>x===base).length>1;
-      all.push(mkV(f,base,bar));
+      const base=((c.pc-sh.r)%12+12)%12;if(base>9)return;
+      const f=t.map(x=>x<0?-1:x+base),bar=!!sh.b&&base>0&&f[5]===base&&f.filter(x=>x===base).length>1;
+      const v=mkV(f,base,bar);if(v.st.fingers<=4)pool.push([v,1]);
     });
-    let list=all.filter(v=>v.pos<=9);if(!list.length)list=all;
-    list=list.filter((v,i,a)=>a.findIndex(w=>w.f.join()===v.f.join())===i).sort((a,b)=>a.pos-b.pos);
-    r={list,exact:!slash};
   }
-  return cvCache[key]=r;
+  const mn=c.qid==='5'?3:4,seen0=new Set();
+  const pick=gen=>{
+    const all=pool.concat(gen.map(v=>[v,0])).map(([v,cur])=>({v,sc:scoreV(v,c)-(cur?1.2:0)})).sort((a,b)=>a.sc-b.sc),out=[],seen=new Set();
+    all.forEach(({v})=>{
+      const k=v.f.join();if(seen.has(k))return;seen.add(k);
+      if(out.length<6&&!out.some(w=>w.st.lo===v.st.lo&&Math.abs(w.pos-v.pos)<=1))out.push(v);
+    });
+    all.forEach(({v})=>{if(out.length<5&&!out.includes(v)&&!out.some(w=>w.f.join()===v.f.join()))out.push(v)});
+    return out;
+  };
+  let list=pick(genVoicings(c,mn));
+  if(list.length<5)list=pick(genVoicings(c,mn).concat(genVoicings(c,mn-1)));
+  if(!list.length&&slash){const r=chordVoicings({...c,bass:null,bpc:null});return cvCache[key]={list:r.list,exact:false}}
+  return cvCache[key]={list,exact:true};
 }
 function chordNotes(c){
   const q=CQS.find(x=>x.id===c.qid);
@@ -814,13 +875,13 @@ function chordNotes(c){
 }
 const pretty=s=>String(s).replace(/#/g,'♯').replace(/([A-G])b/g,'$1♭');
 const vDesc=v=>v.f.map((x,i)=>`corda ${6-i} ${x<0?'abafada':x===0?'solta':'casa '+x}`).join(', ');
-function vLabel(v){return v.barre?`Pestana na casa ${v.base}`:v.f.includes(0)?'Posição aberta':`Casa ${v.pos}`}
+function vLabel(v){return v.barre?`Pestana na casa ${v.base}`:`${v.f.includes(0)?'Posição aberta':'Casa '+v.pos}, ${v.level}`}
 
 /* diagrama do acorde (SVG): cores e traços vêm do CSS, então acompanha o tema claro/escuro */
 function chordSVG(v,name){
   const X0=26,DX=15.5,Y0=34,DY=19.5,R=6.7;
   const fr=v.f.filter(x=>x>0),mx=fr.length?Math.max(...fr):0,mn=fr.length?Math.min(...fr):0;
-  const st=mx<=5?1:mn,sx=i=>X0+i*DX,ry=r=>Y0+r*DY;
+  const st=mx<=5&&(mn<=2||v.f.includes(0))?1:mn,sx=i=>X0+i*DX,ry=r=>Y0+r*DY;
   let s='';
   for(let r=0;r<=5;r++)if(!(r===0&&st===1))s+=`<line class="cf" x1="${sx(0)}" y1="${ry(r)}" x2="${sx(5)}" y2="${ry(r)}"/>`;
   for(let i=0;i<6;i++)s+=`<line class="cs" style="stroke-width:${(1.7-i*.17).toFixed(2)}" x1="${sx(i)}" y1="${Y0}" x2="${sx(i)}" y2="${ry(5)}"/>`;
@@ -830,9 +891,9 @@ function chordSVG(v,name){
     if(x<0)s+=`<path class="cm" d="M${sx(i)-3.6} 18.4l7.2 7.2M${sx(i)+3.6} 18.4l-7.2 7.2"/>`;
     else if(x===0)s+=`<circle class="cm" cx="${sx(i)}" cy="22" r="3.6"/>`;
   });
-  if(v.barre){const y=ry(v.base-st)+DY/2;s+=`<rect class="dt" x="${sx(v.bi)-R}" y="${y-R}" width="${(5-v.bi)*DX+2*R}" height="${2*R}" rx="${R}"/><text class="fg" x="${sx(v.bi)}" y="${y+3.4}">1</text>`}
+  if(v.barre){const y=ry(v.base-st)+DY/2;s+=`<rect class="dt" x="${sx(v.bi)-R}" y="${y-R}" width="${(v.be-v.bi)*DX+2*R}" height="${2*R}" rx="${R}"/><text class="fg" x="${sx(v.bi)}" y="${y+3.4}">1</text>`}
   v.f.forEach((x,i)=>{
-    if(x<=0||(v.barre&&x===v.base&&i>=v.bi))return;
+    if(x<=0||(v.barre&&x===v.base&&i>=v.bi&&i<=v.be))return;
     const y=ry(x-st)+DY/2;
     s+=`<circle class="dt" cx="${sx(i)}" cy="${y}" r="${R}"/>${v.fi[i]?`<text class="fg" x="${sx(i)}" y="${y+3.4}">${v.fi[i]}</text>`:''}`;
   });
