@@ -1,6 +1,6 @@
 /* Cipher: service worker (abre offline e atualiza sozinho quando há internet) */
-const CACHE='cipher-v4';
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./favicon-32.png'];
+const CACHE='cipher-v5';
+const SHELL=['./','./index.html','./manifest.webmanifest','./config.js','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./favicon-32.png'];
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const CDN=[PDFJS+'pdf.min.js',PDFJS+'pdf.worker.min.js'];
 
@@ -36,6 +36,12 @@ async function guardado(req){
   const net=fetch(req).then(r=>{if(r&&r.ok)c.put(req,r.clone());return r}).catch(()=>null);
   return hit||(await net)||Response.error();
 }
+/* Configuração: sempre tenta a rede primeiro, para o ID do Google novo valer na hora */
+async function config(req){
+  const c=await caches.open(CACHE);
+  try{const net=await Promise.race([fetch(req),new Promise((_,no)=>setTimeout(()=>no(new Error('lento')),3000))]);if(net&&net.ok){c.put(req,net.clone());return net}}catch(e){}
+  return(await c.match(req))||Response.error();
+}
 /* Leitor de PDF (CDN): guarda na primeira vez e nunca mais baixa */
 async function cdn(req){
   const c=await caches.open(CACHE);
@@ -51,6 +57,7 @@ self.addEventListener('fetch',e=>{
   if(req.method!=='GET')return;
   const url=new URL(req.url);
   if(req.mode==='navigate')e.respondWith(pagina(req));
+  else if(url.origin===location.origin&&url.pathname.endsWith('/config.js'))e.respondWith(config(req));
   else if(url.origin===location.origin)e.respondWith(guardado(req));
   else if(url.hostname==='cdnjs.cloudflare.com')e.respondWith(cdn(req));
 });
