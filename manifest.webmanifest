@@ -74,6 +74,19 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Cifras publicadas",
+      "short_name": "Catálogo",
+      "description": "Ver e salvar as cifras publicadas",
+      "url": "./?abrir=catalogo",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

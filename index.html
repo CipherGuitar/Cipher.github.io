@@ -377,6 +377,31 @@ dialog p{margin:8px 0}
 .cpy code{flex:1;min-width:0;overflow-wrap:anywhere;padding:9px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
 .cpy .btn{height:38px;padding:0 14px;flex:none}
 
+/* ============ Catálogo (cifras publicadas) ============ */
+.rbi{display:inline-grid;place-items:center;padding:0;color:var(--ink)}
+.rbi .ic{width:18px;height:18px}
+.cbt{display:flex;align-items:center;gap:8px}
+#cat{position:relative}
+.nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:2px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:800 12px/1 var(--sans)}
+.catl{margin-top:12px;max-height:min(50vh,440px)}
+.cr2{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.cr2:last-child{border-bottom:0}
+.cr2h{display:flex;align-items:center;gap:10px;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.cr2h .im{flex:1;min-width:0}
+.cr2h:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+.cr2a{display:flex;align-items:center;gap:8px}
+.cr2a .btn{height:36px;padding:0 14px}
+.okt{color:var(--accent);font:700 13px var(--sans)}
+.cpre{display:none;grid-column:1/-1;margin:2px 0 4px;padding:10px 12px;max-height:200px;overflow:auto;border-radius:12px;background:var(--surface2);font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+.cr2.open .cpre{display:block}
+.stt{flex:none;margin-left:auto;color:var(--mute);font:700 12.5px var(--sans);text-align:right}
+.stt.ok,.stt.new{color:var(--accent)}
+.stt.chg{color:#e8a838}
+details.gh{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+details.gh summary{cursor:pointer;font:700 15px var(--sans)}
+details.gh .f{margin-top:10px}
+details.gh .row{margin-top:10px}
+
 /* ============ Splash ============ */
 .cipher-splash{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:hidden;
   background:radial-gradient(ellipse at 50% 48%,#101b17 0%,#080b0a 52%,#030504 100%);color:#fff;transition:opacity .55s ease,visibility .55s ease}
@@ -592,6 +617,7 @@ const I={
   cloud:'<path d="M7 18a4 4 0 0 1-.7-7.94A5.5 5.5 0 0 1 17.2 8.7 4.65 4.65 0 0 1 17.5 18H7z"/>',
   chord:'<path d="M6.5 4v16M12 4v16M17.5 4v16M4.5 4h15M4.5 10h15M4.5 16h15"/><circle cx="9.25" cy="13" r="1.6" fill="currentColor" stroke="none"/><circle cx="14.75" cy="7" r="1.6" fill="currentColor" stroke="none"/>',
   next:'<path d="M9 5l7 7-7 7"/>',
+  books:'<path d="M4.5 4.5h4v15h-4zM10.5 4.5h4v15h-4z"/><path d="M16.4 5.6l3.7-1 3.1 14.3-3.7 1z" transform="translate(-1.4 0)"/>',
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'
 };
 const ic=p=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
@@ -643,7 +669,7 @@ function installHelp(){
 
 /* ===================== Telas ===================== */
 let listY=0;
-function emptyHTML(){return `<div class="empty"><img class="empty-logo" src="${LOGO}" alt=""><h3>Sua biblioteca está vazia</h3><p>Importe o PDF de uma cifra ou cole o texto para começar.</p><button class="btn pri" id="add2">Nova cifra</button></div>`}
+function emptyHTML(){return `<div class="empty"><img class="empty-logo" src="${LOGO}" alt=""><h3>Sua biblioteca está vazia</h3><p>Importe o PDF de uma cifra ou cole o texto para começar.</p><div class="row" style="justify-content:center"><button class="btn pri" id="add2">Nova cifra</button><button class="btn" id="cat2">Ver cifras publicadas</button></div></div>`}
 function refreshList(){
   const nq=norm(q);
   const f=songs.filter(s=>norm(s.title+' '+(s.artist||'')).includes(nq)).sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
@@ -651,7 +677,7 @@ function refreshList(){
   $('#lst').innerHTML=f.length?`<div class="list">${f.map(s=>`<button class="item" data-id="${s.id}">${cover(s)}<span class="im"><b>${esc(s.title)}</b><span>${esc(s.artist||'Sem artista')}</span></span><span class="badge"><b>${esc(keyName(s.key,s.st))}</b>${s.capo?`<i>capo ${s.capo}</i>`:''}</span></button>`).join('')}</div>`
     :songs.length?`<div class="empty small">Nada encontrado para “${esc(q)}”.</div>`:emptyHTML();
   $('#lst').querySelectorAll('.item').forEach(el=>el.onclick=()=>{listY=scrollY;cur=el.dataset.id;view='song';render();scrollTo(0,0)});
-  const a2=$('#add2');if(a2)a2.onclick=()=>edit(null);
+  const a2=$('#add2');if(a2)a2.onclick=()=>edit(null);const c2=$('#cat2');if(c2)c2.onclick=()=>catalogDialog();
 }
 function renderHome(){
   stopAuto();
@@ -661,9 +687,9 @@ function renderHome(){
     <button class="ib" id="tu" aria-label="Afinador">${ic(I.gauge)}<span class="lb">Afinador</span></button>
     ${cloudBtn()}</div></div>`;
   $('#app').innerHTML=`<label class="search">${ic(I.search)}<input type="search" id="q" aria-label="Buscar música ou artista" placeholder="Buscar música ou artista" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label>
-    <div class="crow"><div class="count" id="cnt"></div>${songs.length?`<button class="btn" id="shr" aria-label="Compartilhar cifras">${ic(I.share)}Compartilhar</button>`:''}</div><div id="lst"></div>
+    <div class="crow"><div class="count" id="cnt"></div><div class="cbt"><button class="btn" id="cat" aria-label="Cifras publicadas">${ic(I.books)}Catálogo</button>${songs.length?`<button class="btn" id="shr" aria-label="Compartilhar cifras">${ic(I.share)}Compartilhar</button>`:''}</div></div><div id="lst"></div>
     ${songs.length?`<button class="fab" id="add">${ic(I.plus)}Nova cifra</button>`:''}`;
-  const add=$('#add');if(add)add.onclick=()=>edit(null);const shr=$('#shr');if(shr)shr.onclick=()=>shareDialog();
+  const add=$('#add');if(add)add.onclick=()=>edit(null);const shr=$('#shr');if(shr)shr.onclick=()=>shareDialog();const cb=$('#cat');if(cb)cb.onclick=()=>catalogDialog();paintCat();
   $('#cl').onclick=driveDialog;$('#tu').onclick=()=>tuner();$('#ch').onclick=()=>chordsDialog();
   const ins=$('#ins');if(ins)ins.onclick=installApp;
   $('#q').oninput=e=>{q=e.target.value;refreshList()};
@@ -1527,6 +1553,241 @@ async function checkIncoming(){
   catch(e){toast(e&&e.message==='nozip'?'Seu navegador não abre esse link. Peça o arquivo da cifra.':'Esse link está incompleto ou inválido. Peça para enviarem de novo.')}
 }
 
+/* ===================== Cifras publicadas (catálogo) ===================== */
+/* O catálogo é um arquivo (catalogo.json) publicado junto com o site. Quem visita vê as cifras e salva na própria
+   biblioteca. Quem publica (você) envia o arquivo para o GitHub direto do app, com um token só seu. */
+const CATFILE='catalogo.json',PUBKEY='cipher:pub',SEENKEY='cipher:catseen';
+const Pub=(()=>{try{return JSON.parse(localStorage.getItem(PUBKEY))||{}}catch(e){return{}}})();
+const psave=()=>{try{localStorage.setItem(PUBKEY,JSON.stringify(Pub))}catch(e){}};
+const CAT={list:null,state:'idle',err:'',q:'',dirty:false};
+const catSeen=()=>{try{return+localStorage.getItem(SEENKEY)||0}catch(e){return 0}};
+const COVERRE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+/* tudo que vem do catálogo passa por aqui antes de ser mostrado ou salvo */
+function catSong(x){
+  if(!x||typeof x!=='object')return null;
+  const n=normSong({title:x.t,artist:x.a,key:x.k,text:x.x,url:x.u,st:x.o,capo:x.c}),id=String(x.id==null?'':x.id).slice(0,100);
+  if(!n||!id)return null;
+  const cv=typeof x.cv==='string'&&x.cv.length<60000&&COVERRE.test(x.cv)?x.cv:'';
+  return{id,...n,cover:cv,p:Math.max(0,+x.p||0)};
+}
+const catKey=s=>[s.title,s.artist||'',s.key,s.text,s.url||'',s.st||0,s.capo||0].join('\u0001');
+const mineOf=c=>songs.find(s=>s.id===c.id||s.fromCat===c.id);
+async function loadCatalog(){
+  if(location.protocol==='file:'){CAT.state='error';CAT.err='O catálogo só funciona com o site publicado (https).';return CAT}
+  CAT.state='loading';
+  try{
+    const r=await fetch(CATFILE,{cache:'no-cache'});
+    if(r.status===404){CAT.list=[];CAT.state='ok';return CAT}
+    if(!r.ok)throw new Error('http');
+    const j=await r.json();
+    CAT.list=(Array.isArray(j.songs)?j.songs:[]).slice(0,500).map(catSong).filter(Boolean).sort((a,b)=>b.p-a.p);
+    CAT.state='ok';
+  }catch(e){CAT.state='error';CAT.err=navigator.onLine?'Não consegui carregar as cifras agora.':'Sem conexão.'}
+  return CAT;
+}
+const newCount=()=>CAT.list?CAT.list.filter(c=>!mineOf(c)&&c.p>catSeen()).length:0;
+function markSeen(){if(CAT.list&&CAT.list.length)try{localStorage.setItem(SEENKEY,String(Math.max(...CAT.list.map(c=>c.p))))}catch(e){}}
+function paintCat(){
+  const b=$('#cat');if(!b)return;
+  const n=newCount();let nb=b.querySelector('.nb');
+  if(n){if(!nb){nb=document.createElement('span');nb.className='nb';b.appendChild(nb)}nb.textContent=n>9?'9+':n;nb.setAttribute('aria-label',n+' novas')}
+  else if(nb)nb.remove();
+}
+function saveFromCatalog(c,update){
+  const ex=songs.find(s=>s.fromCat===c.id),now=Date.now();
+  if(ex&&update){
+    Object.assign(ex,{title:c.title,artist:c.artist,text:c.text,key:c.key,url:c.url,catAt:c.p,updatedAt:now});
+    if(c.cover)ex.cover=c.cover;
+  }else if(!ex){
+    const s={id:now.toString(36)+Math.random().toString(36).slice(2,5),updatedAt:now,fs:14,title:c.title,artist:c.artist,text:c.text,key:c.key,url:c.url,st:c.st,capo:c.capo,fromCat:c.id,catAt:c.p};
+    if(c.cover)s.cover=c.cover;
+    songs.push(s);
+  }
+  save();CAT.dirty=true;
+}
+
+/* ---- vitrine: quem visita ---- */
+function catalogDialog(focusId){
+  const d=$('#dlg');
+  d.innerHTML=`<div data-cat><div class="thead"><h2>Cifras publicadas</h2><button class="rb rbi" id="catx" aria-label="Fechar">${ic(I.close)}</button></div>
+    <p class="hint" style="margin-top:0">Escolha as que quiser e salve na sua biblioteca. Toque no nome para ver a cifra.</p>
+    <label class="search">${ic(I.search)}<input type="search" id="catq" placeholder="Buscar música ou artista" autocomplete="off" aria-label="Buscar no catálogo"></label>
+    <div id="catl" aria-live="polite"></div>
+    <div class="lnks"><button class="lnk" id="catpub">Sou o autor: publicar cifras</button></div></div>`;
+  if(!d.open)d.showModal();
+  d.onclose=()=>{d.onclose=null;if(CAT.dirty){CAT.dirty=false;render()}paintCat()};
+  CAT.q='';
+  $('#catx').onclick=()=>d.close();
+  $('#catq').oninput=e=>{CAT.q=e.target.value;drawCat()};
+  $('#catpub').onclick=()=>publishDialog();
+  $('#catl').onclick=e=>{
+    const row=e.target.closest('.cr2');if(!row)return;
+    const c=CAT.list&&CAT.list.find(x=>x.id===row.dataset.id);if(!c)return;
+    if(e.target.closest('[data-tg]'))row.classList.toggle('open');
+    else if(e.target.closest('[data-sv]')){saveFromCatalog(c);toast('Cifra salva na sua biblioteca.');drawCat()}
+    else if(e.target.closest('[data-up]')){
+      if(!confirm('Trocar a sua cópia pela versão nova? Alterações que você fez no texto serão perdidas.'))return;
+      saveFromCatalog(c,true);toast('Cifra atualizada.');drawCat();
+    }
+    else if(e.target.closest('[data-op]')){const m=mineOf(c);if(m){d.close();cur=m.id;view='song';render();scrollTo(0,0)}}
+    else if(e.target.closest('#cata'))return;
+  };
+  $('#catl').addEventListener('click',e=>{
+    if(e.target.id==='cata'&&CAT.list){const n=CAT.list.filter(c=>!mineOf(c));n.forEach(c=>saveFromCatalog(c));toast(n.length+' cifras salvas na sua biblioteca.');drawCat()}
+    if(e.target.id==='catr')reloadCat(focusId);
+  });
+  if(CAT.list)drawCat(focusId);else $('#catl').innerHTML='<p class="hint">Carregando…</p>';
+  reloadCat(focusId);
+}
+async function reloadCat(focusId){
+  await loadCatalog();
+  if(!document.querySelector('[data-cat]'))return;
+  markSeen();drawCat(focusId);
+  if(focusId){const r=document.querySelector(`.cr2[data-id="${CSS.escape(focusId)}"]`);if(r)r.scrollIntoView({block:'center'})}
+}
+function drawCat(open){
+  const box=$('#catl');if(!box||!document.querySelector('[data-cat]'))return;
+  if(!CAT.list){
+    box.innerHTML=CAT.state==='loading'?'<p class="hint">Carregando…</p>':`<p class="hint">${esc(CAT.err||'Não consegui carregar.')}</p><div class="row"><button class="btn" id="catr">Tentar de novo</button></div>`;
+    return;
+  }
+  const q=norm(CAT.q),l=CAT.list.filter(c=>!q||norm(c.title+' '+c.artist).includes(q)),fresh=CAT.list.filter(c=>!mineOf(c)).length;
+  const row=c=>{
+    const m=mineOf(c),own=m&&m.id===c.id,newer=m&&!own&&c.p>(m.catAt||0);
+    const act=own?'<span class="okt">Sua</span><button class="btn" data-op>Abrir</button>':newer?'<button class="btn pri" data-up>Atualizar</button>':m?'<span class="okt">Salva</span><button class="btn" data-op>Abrir</button>':'<button class="btn pri" data-sv>Salvar</button>';
+    return `<div class="cr2${open===c.id?' open':''}" data-id="${esc(c.id)}"><button class="cr2h" data-tg aria-label="Ver a cifra ${esc(c.title)}"><span class="im"><b>${esc(c.title)}</b><span>${esc(c.artist||'Sem artista')}</span></span><span class="badge"><b>${esc(keyName(c.key,c.st))}</b>${c.capo?`<i>capo ${c.capo}</i>`:''}</span></button><div class="cr2a">${act}</div><pre class="cpre">${esc(c.text.split('\n').slice(0,18).join('\n'))}</pre></div>`;
+  };
+  box.innerHTML=(fresh>1&&!q?`<div class="row" style="margin:12px 0 0"><button class="btn" id="cata">Salvar todas as novas (${fresh})</button></div>`:'')+
+    (l.length?`<div class="shl catl">${l.map(row).join('')}</div>`:`<p class="hint">${CAT.list.length?'Nada encontrado.':'Ainda não há cifras publicadas.'}</p>`);
+}
+
+/* ---- painel de publicação: só quem tem o token consegue publicar ---- */
+const b64std=s=>{const u=new TextEncoder().encode(s);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(b)};
+function guessRepo(){
+  const m=location.hostname.match(/^([\w-]+)\.github\.io$/);if(!m)return'';
+  const p=location.pathname.split('/').filter(Boolean)[0];
+  return p&&!/\.html?$/i.test(p)?m[1]+'/'+p:m[1]+'/'+location.hostname;
+}
+const cleanRepo=r=>String(r||'').trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/,'').replace(/^\/+|\/+$/g,'');
+async function gh(path,opt){
+  try{return await fetch('https://api.github.com'+path,{...opt,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',Authorization:'Bearer '+Pub.token,...((opt&&opt.headers)||{})}})}
+  catch(e){throw Object.assign(new Error('offline'),{code:'offline'})}
+}
+function ghMessage(e){
+  if(e.code==='offline')return'Sem conexão. Tente de novo quando a internet voltar.';
+  if(e.code==='cfg')return'Conecte o GitHub primeiro (abaixo, em "Conexão com o GitHub").';
+  if(e.status===401)return'O GitHub recusou o token. Ele pode ter expirado ou estar errado.';
+  if(e.status===403)return'Sem permissão. O token precisa de "Contents: Read and write" neste repositório.';
+  if(e.status===404)return'Repositório não encontrado. Confira o nome (usuario/repositorio) e se o token tem acesso a ele.';
+  if(e.code==='conflict')return'O catálogo mudou enquanto você publicava. Tente de novo.';
+  return'Não foi possível publicar agora ('+(e.status||'erro')+').';
+}
+async function ghPublish(cat){
+  if(!Pub.token||!Pub.repo)throw{code:'cfg'};
+  const path=`/repos/${Pub.repo}/contents/${CATFILE}`,ref=Pub.branch?`?ref=${encodeURIComponent(Pub.branch)}`:'',content=b64std(JSON.stringify(cat));
+  for(let i=0;i<2;i++){
+    const g=await gh(path+ref);let sha;
+    if(g.status===200)sha=(await g.json()).sha;else if(g.status!==404)throw{status:g.status};
+    const r=await gh(path,{method:'PUT',body:JSON.stringify({message:'Publicar cifras',content,...(sha?{sha}:{}),...(Pub.branch?{branch:Pub.branch}:{})})});
+    if(r.ok)return;
+    if(r.status===409||r.status===422)continue;
+    throw{status:r.status};
+  }
+  throw{code:'conflict'};
+}
+const PB={rows:[],sel:new Set(),busy:false};
+function buildCatalog(){
+  const now=Date.now(),out=[];
+  for(const r of PB.rows){
+    if(!PB.sel.has(r.id))continue;
+    if(r.local){
+      const n=normSong(r.local);if(!n)continue;
+      const e={id:r.id,t:n.title,a:n.artist,k:n.key,x:n.text,u:n.url,o:n.st,c:n.capo,p:r.remote&&catKey(r.remote)===catKey(n)?r.remote.p:now};
+      const cv=r.local.cover;if(typeof cv==='string'&&cv.length<40000&&COVERRE.test(cv))e.cv=cv;
+      out.push(e);
+    }else{
+      const c=r.remote,e={id:c.id,t:c.title,a:c.artist,k:c.key,x:c.text,u:c.url,o:c.st,c:c.capo,p:c.p};
+      if(c.cover)e.cv=c.cover;out.push(e);
+    }
+  }
+  return{v:1,updatedAt:now,songs:out};
+}
+function pubStatus(r){
+  const on=PB.sel.has(r.id);
+  if(!r.remote)return on?['Será publicada','new']:['Não publicada',''];
+  if(!on)return['Será removida','chg'];
+  const n=r.local&&normSong(r.local);
+  return!n||catKey(n)===catKey(r.remote)?['Publicada','ok']:['Alterada, republicar','chg'];
+}
+function drawPub(){
+  const box=$('#pbl');if(!box)return;
+  if(!PB.rows.length){box.innerHTML='<p class="hint" style="padding:12px;margin:0">Você ainda não tem cifras. Crie uma e volte aqui.</p>';return}
+  box.innerHTML=PB.rows.map(r=>{
+    const[t,k]=pubStatus(r),s=r.local||{title:r.remote.title,artist:r.remote.artist};
+    return `<label class="shr"><input type="checkbox" data-id="${esc(r.id)}" ${PB.sel.has(r.id)?'checked':''}><span class="im"><b>${esc(s.title)}</b><span>${esc(s.artist||'Sem artista')}${r.local?'':'. Só no catálogo'}</span></span><span class="stt ${k}">${t}</span></label>`;
+  }).join('');
+  const cat=buildCatalog(),kb=Math.max(1,Math.round(new TextEncoder().encode(JSON.stringify(cat)).length/1024));
+  $('#pbs').textContent=`${cat.songs.length} cifra${cat.songs.length===1?'':'s'} no catálogo, ${kb} KB.`+(kb>900?' O arquivo está grande: tire as capas ou algumas cifras.':'');
+  $('#pbgo').disabled=PB.busy;
+}
+async function publishDialog(){
+  const d=$('#dlg'),has=!!(Pub.token&&Pub.repo);
+  d.innerHTML=`<div data-pub><div class="thead"><h2>Publicar cifras</h2><button class="rb rbi" id="pbx" aria-label="Fechar">${ic(I.close)}</button></div>
+    <p class="hint" style="margin-top:0">Marque as cifras que ficam no catálogo do site. Desmarque para tirar do ar. Tudo que você publica fica público.</p>
+    <div class="shl catl" id="pbl"><p class="hint" style="padding:12px;margin:0">Carregando…</p></div>
+    <p class="hint" id="pbs" role="status"></p><p class="sstat error" id="pbe" role="alert" hidden></p>
+    <div class="shact"><button class="btn pri" id="pbgo">Publicar agora</button><button class="btn" id="pbdl">Baixar catalogo.json</button><button class="btn" id="pbln">Copiar link do catálogo</button></div>
+    <details class="gh" id="pbd" ${has?'':'open'}><summary>Conexão com o GitHub ${has?'(conectado)':''}</summary>
+      <p class="hint">Uma vez só. Crie um token no GitHub com acesso apenas a este repositório e permissão Contents: Read and write. O passo a passo está em COMO-PUBLICAR-CIFRAS.md. O token fica guardado só neste aparelho.</p>
+      <div class="f"><label for="pbr">Repositório (usuario/repositorio)</label><input type="text" id="pbr" value="${esc(Pub.repo||guessRepo())}" autocomplete="off" spellcheck="false" placeholder="usuario/repositorio"></div>
+      <div class="f"><label for="pbt">Token do GitHub</label><input type="password" id="pbt" value="" autocomplete="off" spellcheck="false" placeholder="${has?'Token salvo. Cole outro para trocar':'github_pat_…'}"></div>
+      <div class="row"><button class="btn" id="pbsv">Salvar conexão</button>${has?'<button class="btn" id="pbrm">Remover token</button>':''}</div></details>
+    <div class="row end" style="margin-top:12px"><button class="btn" id="pbc">Fechar</button></div></div>`;
+  if(!d.open)d.showModal();
+  d.onclose=()=>{d.onclose=null;paintCat()};
+  const err=m=>{const e=$('#pbe');e.textContent=m||'';e.hidden=!m};
+  $('#pbx').onclick=$('#pbc').onclick=()=>d.close();
+  /* monta a lista: cifras daqui + o que já está no catálogo */
+  await loadCatalog();
+  const rem=new Map((CAT.list||[]).map(c=>[c.id,c]));
+  PB.rows=songs.map(s=>({id:s.id,local:s,remote:rem.get(s.id)||null}));
+  for(const c of rem.values())if(!songs.some(s=>s.id===c.id))PB.rows.push({id:c.id,local:null,remote:c});
+  PB.sel=new Set(PB.rows.filter(r=>r.remote).map(r=>r.id));PB.busy=false;
+  if(!document.querySelector('[data-pub]'))return;
+  drawPub();
+  $('#pbl').onchange=e=>{const id=e.target.dataset.id;if(!id)return;e.target.checked?PB.sel.add(id):PB.sel.delete(id);drawPub()};
+  $('#pbgo').onclick=async()=>{
+    err('');PB.busy=true;$('#pbgo').disabled=true;$('#pbgo').textContent='Publicando…';
+    const cat=buildCatalog();
+    try{
+      await ghPublish(cat);
+      CAT.list=cat.songs.map(x=>catSong(x)).filter(Boolean).sort((a,b)=>b.p-a.p);CAT.state='ok';
+      const rm=new Map(CAT.list.map(c=>[c.id,c]));PB.rows.forEach(r=>{r.remote=rm.get(r.id)||null});
+      PB.rows=PB.rows.filter(r=>r.local||r.remote);PB.sel=new Set(PB.rows.filter(r=>r.remote).map(r=>r.id));
+      toast('Publicado. Aparece para todos em cerca de 1 minuto.');
+    }catch(e){err(ghMessage(e));if(!has&&!Pub.token)$('#pbd').open=true}
+    PB.busy=false;$('#pbgo').textContent='Publicar agora';drawPub();
+  };
+  $('#pbdl').onclick=()=>{
+    const f=new File([JSON.stringify(buildCatalog())],CATFILE,{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(f);a.download=CATFILE;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast('Arquivo salvo. Envie para a raiz do repositório no GitHub.');
+  };
+  $('#pbln').onclick=()=>copyText(location.origin+location.pathname.replace(/index\.html$/,'')+'#cat','Link do catálogo copiado.');
+  $('#pbsv').onclick=()=>{
+    const repo=cleanRepo($('#pbr').value),tk=$('#pbt').value.trim();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){err('Use o formato usuario/repositorio.');return}
+    if(!tk&&!Pub.token){err('Cole o token do GitHub.');return}
+    Pub.repo=repo;if(tk)Pub.token=tk;psave();err('');toast('Conexão salva neste aparelho.');publishDialog();
+  };
+  if($('#pbrm'))$('#pbrm').onclick=()=>{if(!confirm('Remover o token deste aparelho? Você pode colar de novo depois.'))return;delete Pub.token;psave();toast('Token removido.');publishDialog()};
+}
+function checkCatLink(){
+  const m=location.hash.match(/^#cat(?:=([\w-]{1,100}))?$/);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  catalogDialog(m[1]||'');
+}
+
 /* ===================== Backup no Google Drive ===================== */
 /* Login por redirecionamento (página do Google) e backup na área privada do app no Drive (appDataFolder):
    não aparece nos arquivos da pessoa e só o Cipher consegue ler. */
@@ -1858,11 +2119,14 @@ render();
 startDrive();
 setTimeout(checkIncoming,location.hash.startsWith('#c=')?1100:0);
 addEventListener('hashchange',checkIncoming);
+setTimeout(checkCatLink,location.hash.startsWith('#cat')?1100:0);
+addEventListener('hashchange',checkCatLink);
+loadCatalog().then(paintCat);
 (function(){
   const go=new URLSearchParams(location.search).get('abrir');
   if(!go)return;
   try{history.replaceState(null,'',location.pathname)}catch(e){}
-  if(go==='afinador')tuner(false);else if(go==='nova')edit(null);else if(go==='acordes')chordsDialog();
+  if(go==='afinador')tuner(false);else if(go==='nova')edit(null);else if(go==='acordes')chordsDialog();else if(go==='catalogo')catalogDialog();
 })();
 
 </script>
