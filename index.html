@@ -426,6 +426,27 @@ details.gh .row{margin-top:10px}
 .splash-name .dot{color:#20e978}
 .splash-caption{font:500 11px/1.4 var(--sans);letter-spacing:4px;text-transform:uppercase;color:#91a99a}
 .cipher-splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+
+/* ============ Leitura em tela cheia ============ */
+body.cipher-fullscreen{overflow:hidden;background:#050806}
+body.cipher-fullscreen .top,body.cipher-fullscreen .wrap>*:not(.sheet),
+body.cipher-fullscreen .dock,body.cipher-fullscreen .fab{display:none!important}
+body.cipher-fullscreen #app{padding:0!important;margin:0!important;max-width:none!important}
+body.cipher-fullscreen .sheet{position:fixed;inset:0;z-index:800;margin:0;padding:calc(22px + env(safe-area-inset-top,0px)) 20px calc(26px + env(safe-area-inset-bottom,0px));border:0;border-radius:0;background:#050806;color:#f1f5f2;overflow:auto;overscroll-behavior:contain;font-size:clamp(15px,4.2vw,22px)!important;line-height:1.75;white-space:pre;scrollbar-width:none}
+body.cipher-fullscreen .sheet::-webkit-scrollbar{display:none}
+body.cipher-fullscreen .sheet .c{color:#42f59a}
+.fs-panel{position:fixed;z-index:850;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(360px,calc(100vw - 28px));padding:14px;border:1px solid rgba(32,233,120,.32);border-radius:20px;background:rgba(9,17,13,.96);color:#eef7f1;box-shadow:0 18px 55px rgba(0,0,0,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.fs-panel[hidden]{display:none}
+.fs-panel .fs-row{display:flex;align-items:center;gap:10px}
+.fs-panel .fs-row+.fs-row{margin-top:12px}
+.fs-panel .fs-title{font:800 14px var(--sans);color:#20e978;margin-right:auto}
+.fs-panel button{height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.07);color:#fff;font:700 13px var(--sans)}
+.fs-panel button.primary{background:#20e978;color:#03160b;border-color:#20e978}
+.fs-panel input{flex:1;min-width:0;accent-color:#20e978}
+.fs-panel .fs-speed{font:700 13px var(--sans);min-width:28px;text-align:right}
+.fs-hint{position:fixed;z-index:840;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:999px;background:rgba(9,17,13,.72);color:#a9b9af;font:600 11px var(--sans);pointer-events:none;transition:opacity .3s}
+body.cipher-fullscreen .fs-hint{opacity:0}
+
 </style>
 </head>
 <body>
@@ -604,17 +625,20 @@ function cleanPdf(t){
   return t.split('\n').filter(l=>!/cifraclub/i.test(l)&&!/^\s*(p[áa]gina\s*)?\d+\s*(\/|de)\s*\d+\s*$/i.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 
-let autoOn=false,speed=3,raf=0,apos=0,alast=0,at=0;
+let autoOn=false,speed=3,raf=0,apos=0,alast=0,at=0,fsTimer=0;
 function stopAuto(){autoOn=false;cancelAnimationFrame(raf)}
-function startAuto(){autoOn=true;apos=scrollY;alast=apos;at=performance.now();raf=requestAnimationFrame(tick)}
+function startAuto(){autoOn=true;const fs=document.body.classList.contains('cipher-fullscreen'),sh=document.querySelector('.sheet');apos=fs&&sh?sh.scrollTop:scrollY;alast=apos;at=performance.now();raf=requestAnimationFrame(tick)}
 function tick(t){
   if(!autoOn)return;
   const dt=(t-at)/1000;at=t;
-  if(Math.abs(scrollY-alast)>2)apos=scrollY;
+  const fs=document.body.classList.contains('cipher-fullscreen'),sh=document.querySelector('.sheet');
+  const current=fs&&sh?sh.scrollTop:scrollY;
+  if(Math.abs(current-alast)>2)apos=current;
   apos+=(speed*6+4)*dt;
-  const max=document.documentElement.scrollHeight-innerHeight;
-  if(apos>=max){scrollTo(0,max);stopAuto();const b=document.getElementById('as');if(b){b.innerHTML=playHTML(false);b.classList.remove('on')}return}
-  scrollTo(0,apos);alast=scrollY;
+  const max=fs&&sh?sh.scrollHeight-sh.clientHeight:document.documentElement.scrollHeight-innerHeight;
+  if(apos>=max){if(fs&&sh)sh.scrollTop=max;else scrollTo(0,max);stopAuto();const b=document.getElementById('as');if(b){b.innerHTML=playHTML(false);b.classList.remove('on')}const fb=document.getElementById('fs-play');if(fb)fb.textContent='▶ Iniciar';return}
+  if(fs&&sh)sh.scrollTop=apos;else scrollTo(0,apos);
+  alast=fs&&sh?sh.scrollTop:scrollY;
   raf=requestAnimationFrame(tick);
 }
 function toCover(f){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const c=document.createElement('canvas'),n=200,m=Math.min(im.width,im.height);c.width=c.height=n;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,n,n);ok(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(f)})}
@@ -729,7 +753,7 @@ function renderSong(s){
       <button class="rb" id="tp" aria-label="Subir meio tom">+</button></span><button class="btn ${((s.st%12)+12)%12===0?'on':''}" id="tr" aria-label="Voltar ao tom original">Original</button></div>
     <div class="ctl"><span class="cl">Capo</span><div class="seg"><button class="btn ${s.capo===0?'on':''}" id="nc">Sem</button><button class="btn ${s.capo>0?'on':''}" id="wc">Com capo</button></div>
       ${s.capo>0?`<span class="stp"><button class="rb" id="cm" aria-label="Capo uma casa abaixo">−</button><b>${s.capo}ª casa</b><button class="rb" id="cp" aria-label="Capo uma casa acima">+</button></span>`:''}</div>
-    <div class="ctl"><span class="cl">Letra</span><button class="rb" id="fm" aria-label="Diminuir letra">A−</button><button class="rb" id="fp" aria-label="Aumentar letra">A+</button>${tabs?`<button class="btn ${s.hideTab?'':'on'}" id="tb">Tablatura ${s.hideTab?'oculta':'visível'}</button>`:''}</div>
+    <div class="ctl"><span class="cl">Letra</span><button class="rb" id="fm" aria-label="Diminuir letra">A−</button><button class="rb" id="fp" aria-label="Aumentar letra">A+</button>${tabs?`<button class="btn ${s.hideTab?'':'on'}" id="tb">Tablatura ${s.hideTab?'oculta':'visível'}</button>`:''}<button class="btn" id="fs-enter" aria-label="Abrir leitura em tela cheia">⛶ Tela cheia</button></div>
   </div>
   <div class="info">Soando em <strong>${soundKey}</strong>${s.capo?`, com capo na ${s.capo}ª casa: toque as formas de <strong>${keyName(s.key,shape)}</strong>`:', sem capo'}${tabs&&!s.hideTab&&shape!==0?'<br><span class="warn">A tablatura não acompanha o tom nem o capo. Oculte-a se for tocar em outra tonalidade.</span>':''}</div>
   ${sug.length?`<div class="info" style="margin-bottom:8px">Capos que facilitam os acordes:</div><div class="chips">${sug.map(r=>`<button class="btn" data-capo="${r.c}">Capo ${r.c}: ${r.shapes.slice(0,5).join(' ')}</button>`).join('')}</div>`:''}
@@ -753,8 +777,46 @@ function renderSong(s){
   const sh=$('.sheet');
   sh.onclick=e=>{const t=e.target.closest('.ch');if(t)showChordPop(t.dataset.c,t,s.capo)};
   sh.addEventListener('scroll',closeChordPop,{passive:true});
+  $('#fs-enter').onclick=enterCipherFullscreen;
+}
+function showFsPanel(){
+  const panel=$('#fs-panel');if(!panel)return;
+  panel.hidden=false;clearTimeout(fsTimer);
+  fsTimer=setTimeout(()=>{panel.hidden=true},4200);
+}
+function hideFsPanel(){const panel=$('#fs-panel');if(panel)panel.hidden=true;clearTimeout(fsTimer)}
+async function enterCipherFullscreen(){
+  const sh=$('.sheet');if(!sh)return;
+  document.body.classList.add('cipher-fullscreen');
+  const panel=document.createElement('div');panel.id='fs-panel';panel.className='fs-panel';panel.innerHTML=`<div class="fs-row"><span class="fs-title">Leitura limpa</span><button id="fs-close" class="primary">Sair da tela cheia</button></div><div class="fs-row"><button id="fs-play" class="primary">${autoOn?'Ⅱ Pausar':'▶ Iniciar'}</button><input id="fs-speed" type="range" min="1" max="10" value="${speed}" aria-label="Velocidade da rolagem"><span class="fs-speed" id="fs-speed-value">${speed}</span></div>`;
+  document.body.appendChild(panel);
+  const hint=document.createElement('div');hint.id='fs-hint';hint.className='fs-hint';hint.textContent='Toque na tela para abrir os controles';document.body.appendChild(hint);
+  $('#fs-close').onclick=exitCipherFullscreen;
+  $('#fs-play').onclick=()=>{autoOn?stopAuto():startAuto();$('#fs-play').textContent=autoOn?'Ⅱ Pausar':'▶ Iniciar';showFsPanel()};
+  $('#fs-speed').oninput=e=>{speed=+e.target.value;s.sp=speed;$('#fs-speed-value').textContent=speed;save();showFsPanel()};
+  sh.addEventListener('click',fullscreenSheetTap);
+  document.addEventListener('pointerdown',fullscreenOutsideTap);
+  document.addEventListener('keydown',fullscreenKey);
+  document.addEventListener('fullscreenchange',fullscreenNativeChange);
+  showFsPanel();
+  try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){}
+}
+function fullscreenSheetTap(e){
+  if(e.target.closest('.ch'))return;
+  const panel=$('#fs-panel');if(panel?.hidden)showFsPanel();else hideFsPanel();
+}
+function fullscreenOutsideTap(e){if(!document.body.classList.contains('cipher-fullscreen'))return;if(e.target.closest('#fs-panel')||e.target.closest('.sheet'))return;hideFsPanel()}
+function fullscreenKey(e){if(e.key==='Escape'&&document.body.classList.contains('cipher-fullscreen'))exitCipherFullscreen()}
+function fullscreenNativeChange(){if(!document.fullscreenElement&&document.body.classList.contains('cipher-fullscreen'))exitCipherFullscreen()}
+async function exitCipherFullscreen(){
+  stopAuto();hideFsPanel();document.body.classList.remove('cipher-fullscreen');
+  $('.sheet')?.removeEventListener('click',fullscreenSheetTap);
+  document.removeEventListener('pointerdown',fullscreenOutsideTap);document.removeEventListener('keydown',fullscreenKey);document.removeEventListener('fullscreenchange',fullscreenNativeChange);
+  $('#fs-panel')?.remove();$('#fs-hint')?.remove();
+  try{if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen()}catch(e){}
 }
 function render(){
+  if(document.body.classList.contains('cipher-fullscreen'))exitCipherFullscreen();
   closeChordPop();
   const s=view==='song'?songs.find(x=>x.id===cur):null;
   if(view==='song'&&!s)view='list';
@@ -1097,8 +1159,11 @@ function customChordEditor(defaultName,id){
   const f=old?old.f.slice():[-1,0,2,2,1,0],fi=old?old.fi.slice():[0,0,2,3,1,0];
   const mode={finger:1,barre:false,start:null};
   let barreData=old?.barreData?{...old.barreData}:null;
+  let startFret=Math.max(1,Math.min(17,old?.startFret||Math.max(1,Math.min(17,Math.min(...f.filter(x=>x>0).concat([1]))))));
   d.innerHTML=`<div class="cueditor"><div class="row" style="justify-content:space-between"><h2>${old?'Editar acorde':'Criar acorde'}</h2><button class="btn" id="cucancel">Fechar</button></div>
     <label class="f"><span>Nome do acorde</span><input id="cuname" maxlength="24" value="${esc(old?old.name:defaultName||'C')}" placeholder="Ex.: Bm"></label>
+    <label class="f"><span>Casa inicial do braço</span><select id="custart">${Array.from({length:17},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===startFret?'selected':''}>${n}ª casa até ${n+4}ª</option>`).join('')}</select></label>
+    <p class="hint">Escolha a região do braço e marque as casas. Você pode montar acordes nas regiões mais altas, não apenas perto da pestana.</p>
     <p class="hint">Toque nas casas para posicionar os dedos. Para fazer pestana, ative o botão Pestana e toque em duas cordas na mesma casa: início e fim. X abafa; 0 deixa a corda solta.</p>
     <div class="cu-tools"><b style="font-size:13px">Dedo:</b>${[1,2,3,4].map(n=>`<button class="btn ${n===1?'on':''}" data-finger="${n}">${n}</button>`).join('')}<button class="btn" data-finger="0">Apagar</button><button class="btn" id="cubar" aria-pressed="false">＋ Pestana</button><button class="btn" id="cubarremove" ${barreData?'':'disabled'}>Remover pestana</button><button class="btn" id="cuclear">Limpar desenho</button></div>
     <div id="cuneck" class="cu-neck" aria-label="Braço do violão para montar o acorde"></div>
@@ -1109,10 +1174,11 @@ function customChordEditor(defaultName,id){
   d.showModal();
   const render=()=>{
     $('#cubar').classList.toggle('on',mode.barre);$('#cubar').setAttribute('aria-pressed',String(mode.barre));$('#cubarremove').disabled=!barreData;
-    $('#cuneck').innerHTML=f.map((v,i)=>`<div class="cu-string"><b>${6-i}ª</b><button class="cu-open ${v===-1?'on':''}" data-string="${i}" data-open="x">${v===-1?'X':'X'}</button><button class="cu-open ${v===0?'on':''}" data-string="${i}" data-open="0">0</button>${[1,2,3,4,5].map(fr=>{const isBar=!!barreData&&i>=barreData.start&&i<=barreData.end&&fr===barreData.fret;return `<button class="cu-cell ${v===fr?'on':''} ${isBar?'barre-mark':''}" data-string="${i}" data-fret="${fr}" data-finger="${v===fr?fi[i]:''}" aria-label="${6-i}ª corda, casa ${fr}${isBar?' pestana':''}">${v===fr?fi[i]:isBar?'1':''}</button>`}).join('')}</div>`).join('');
+    $('#cuneck').innerHTML=f.map((v,i)=>`<div class="cu-string"><b>${6-i}ª</b><button class="cu-open ${v===-1?'on':''}" data-string="${i}" data-open="x">${v===-1?'X':'X'}</button><button class="cu-open ${v===0?'on':''}" data-string="${i}" data-open="0">0</button>${Array.from({length:5},(_,j)=>startFret+j).map(fr=>{const isBar=!!barreData&&i>=barreData.start&&i<=barreData.end&&fr===barreData.fret;return `<button class="cu-cell ${v===fr?'on':''} ${isBar?'barre-mark':''}" data-string="${i}" data-fret="${fr}" data-finger="${v===fr?fi[i]:''}" aria-label="${6-i}ª corda, casa ${fr}${isBar?' pestana':''}">${v===fr?fi[i]:isBar?'1':''}</button>`}).join('')}</div>`).join('');
     const positive=f.filter(x=>x>0),base=positive.length?Math.min(...positive):1;
     const shape=mkV(f,base,false,fi);if(barreData){shape.barre=true;shape.base=barreData.fret;shape.bi=barreData.start;shape.be=barreData.end;}$('#cupreview').innerHTML=chordSVG(shape,$('#cuname').value.trim()||'Acorde');
   };
+  $('#custart').onchange=e=>{startFret=+e.target.value;$('#cuerr').textContent=`Mostrando da ${startFret}ª à ${startFret+4}ª casa.`;render()};
   $('#cuneck').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.string;if(b.dataset.open){f[i]=b.dataset.open==='x'?-1:0;fi[i]=0}else if(b.dataset.fret){const fr=+b.dataset.fret;if(mode.barre){if(!mode.start){mode.start={i,fr};$('#cuerr').textContent=`Agora toque na corda final, ainda na casa ${fr}, para completar a pestana.`}else{if(mode.start.fr!==fr){$('#cuerr').textContent='Escolha a mesma casa para os dois lados da pestana.';mode.start={i,fr};return}const a=Math.min(mode.start.i,i),z=Math.max(mode.start.i,i);barreData={start:a,end:z,fret:fr};for(let k=a;k<=z;k++){if(f[k]<=0||f[k]===fr){f[k]=fr;fi[k]=1}}mode.start=null;mode.barre=false;$('#cuerr').textContent='Pestana aplicada! Agora escolha outro dedo e marque casas acima dela; a pestana será preservada.'}}else if(f[i]===fr){f[i]=0;fi[i]=0}else{f[i]=fr;fi[i]=mode.finger}}render()};
   $('.cu-tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.finger!==undefined){mode.finger=+b.dataset.finger;$('.cu-tools').querySelectorAll('[data-finger]').forEach(x=>x.classList.toggle('on',x===b))}else if(b.id==='cubar'){mode.barre=!mode.barre;mode.start=null;$('#cuerr').textContent=mode.barre?'Toque na primeira corda e depois na última, na mesma casa.':'Modo pestana desativado.';render()}else if(b.id==='cubarremove'){if(barreData){for(let k=barreData.start;k<=barreData.end;k++){if(f[k]===barreData.fret&&fi[k]===1){f[k]=0;fi[k]=0}}barreData=null;$('#cuerr').textContent='Pestana removida.';render()}}else if(b.id==='cuclear'){f.fill(0);fi.fill(0);barreData=null;mode.start=null;render()}};
   $('#cuname').oninput=render;$('#cucancel').onclick=()=>{d.close();drawCL()};
@@ -1122,7 +1188,7 @@ function customChordEditor(defaultName,id){
     if(!played.length){$('#cuerr').textContent='Marque pelo menos uma corda.';return}
     const positive=f.filter(x=>x>0),base=positive.length?Math.min(...positive):1;
     const barre=!!barreData;
-    const item={id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,f:f.slice(),fi:fi.slice(),base,barre,barreData:barreData?{...barreData}:null,label:$('#culabel').value.trim()||'Personalizado',updatedAt:Date.now()};
+    const item={id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,f:f.slice(),fi:fi.slice(),base,barre,barreData:barreData?{...barreData}:null,startFret,label:$('#culabel').value.trim()||'Personalizado',updatedAt:Date.now()};
     if(old)customChords=customChords.map(x=>x.id===old.id?item:x);else customChords.push(item);
     saveCustomChords();Object.keys(cvCache).forEach(k=>delete cvCache[k]);d.close();drawCL();toast('Acorde salvo na sua biblioteca.');
   };
