@@ -177,6 +177,17 @@ select option{background:var(--surface);color:var(--ink)}
 .cvo img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;margin-bottom:4px}
 .cvo:hover{border-color:var(--accent)}
 
+/* Editor visual de acordes */
+.cueditor{display:grid;gap:12px}.cu-neck{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;max-width:430px;margin:0 auto;padding:12px 8px;border:1px solid var(--line2);border-radius:16px;background:var(--surface)}
+.cu-string{display:grid;grid-template-rows:28px 26px repeat(5,minmax(35px,1fr));gap:3px;min-width:0;text-align:center}.cu-string b{font-size:11px;color:var(--mute)}
+.cu-open,.cu-cell{border:1px solid var(--line2);background:var(--bg2);color:var(--ink);border-radius:7px;cursor:pointer;min-width:0}
+.cu-open{font-size:11px;font-weight:800}.cu-open.on,.cu-cell.on{background:var(--accent);border-color:var(--accent);color:#06150b}
+.cu-cell{position:relative;display:grid;place-items:center;font-size:12px}.cu-cell.on:after{content:attr(data-finger);font-weight:900}
+.cu-cell:not(.on){background:linear-gradient(90deg,transparent 47%,var(--line2) 48%,var(--line2) 52%,transparent 53%),var(--bg2)}
+.cu-cell.barre-mark{background:var(--accent);border-color:var(--accent);color:#06150b;font-weight:900;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 24%,transparent);}
+.cu-cell.barre-mark.on{background:var(--accent);border-color:var(--accent);color:#06150b}
+.cu-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.cu-tools .btn{height:36px;padding:0 12px}.cu-tools .btn.on{background:var(--accent);color:#06150b}
+.cu-preview{display:flex;align-items:center;justify-content:center;min-height:150px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.cu-preview svg{max-width:150px}
 dialog{width:min(680px,94vw);max-height:92vh;padding:20px;border:1px solid var(--line2);border-radius:22px;background:var(--bg2);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(2,5,4,.68);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 dialog h2{margin:0 0 10px;font:800 22px/1.15 var(--sans);letter-spacing:-.03em}
@@ -456,6 +467,13 @@ function load(){try{const r=localStorage.getItem(SKEY);if(r)return JSON.parse(r)
 function saveLocal(){mem=songs;try{localStorage.setItem(SKEY,JSON.stringify(songs))}catch(e){}}
 function save(){saveLocal();scheduleSync()}
 let songs=load(),view='list',cur=null,q='';
+/* Acordes personalizados do usuário: sincronizados no backup privado da conta Google. */
+const CKEY='cipher:custom-chords';
+const loadCustomChords=()=>{try{const a=JSON.parse(localStorage.getItem(CKEY));return Array.isArray(a)?a:[]}catch(e){return[]}};
+let customChords=loadCustomChords();
+function saveCustomChords(){try{localStorage.setItem(CKEY,JSON.stringify(customChords))}catch(e){}scheduleSync()}
+function customFor(name){return customChords.filter(x=>x.name.toLowerCase()===String(name).toLowerCase())}
+
 
 const idx=n=>(BASE[n[0]]+(n[1]==='#'?1:n[1]==='b'?-1:0)+12)%12;
 const note=(i,flat)=>(flat?NF:NS)[((i%12)+12)%12];
@@ -854,6 +872,7 @@ function mkV(f,base,barre,fi,share){
   const fr=f.filter(x=>x>0),st=vStats(f);
   return{f,fi,base,barre,bi,be,st,pos:fr.length?Math.min(...fr):0,level:barre?'pestana':st.fingers<=3?'fácil':'médio'};
 }
+function customVoicing(x){const v=mkV(x.f,x.base||1,!!(x.barreData||x.barre),x.fi);if(x.barreData){v.barre=true;v.base=x.barreData.fret;v.bi=x.barreData.start;v.be=x.barreData.end;}return v}
 const parseV=s=>{const[a,b]=s.split('/');return mkV([...a].map(c=>c==='x'?-1:+c),0,false,[...b].map(Number))};
 /* procura todas as digitações tocáveis (janela de 4 casas, cordas seguidas, baixo certo, até 4 dedos) */
 function genVoicings(c,minStr){
@@ -912,6 +931,9 @@ function chordVoicings(c){
   };
   let list=pick(genVoicings(c,mn));
   if(list.length<5)list=pick(genVoicings(c,mn).concat(genVoicings(c,mn-1)));
+  /* As versões do usuário também aparecem no mini-diagrama das cifras. */
+  const mine=customFor(c.name).map(x=>{const v=customVoicing(x);v.featured=x.label||'Personalizado';return v});
+  list=mine.concat(list.filter(v=>!mine.some(m=>m.f.join()===v.f.join()))).slice(0,6);
   if(!list.length&&slash){const r=chordVoicings({...c,bass:null,bpc:null});return cvCache[key]={list:r.list,exact:false}}
   return cvCache[key]={list,exact:true};
 }
@@ -1021,10 +1043,15 @@ function chordsDialog(name){
     <p class="hint" id="cqh" role="status"></p>
     <div class="croots" id="cr" role="group" aria-label="Nota do acorde"></div>
     <div class="cquals" id="cqs" role="group" aria-label="Tipo do acorde"></div>
-    <div class="cview" id="cvw"></div></div>`;
+    <div class="cview" id="cvw"></div>
+    <div style="padding:0 16px 18px">
+      <button class="btn pri" id="ccreate" style="width:100%">＋ Criar acorde personalizado</button>
+      <div id="cuserlist"></div>
+    </div></div>`;
   d.showModal();
   d.onclick=e=>{if(e.target===d)d.close()};
   $('#ccl').onclick=()=>d.close();
+  $('#ccreate').onclick=()=>customChordEditor(CL.name);
   $('#cr').onclick=e=>{
     const b=e.target.closest('[data-pc]');if(!b)return;
     const c=chordInfo(CL.name),q=CQS.find(x=>x.id===c.qid);
@@ -1054,9 +1081,52 @@ function drawCL(){
   const r=chordVoicings(c),msgs=[];
   if(c.approx)msgs.push('Não tenho essa variação exata. Mostrei a forma mais próxima, sem as extensões.');
   if(c.bass&&!r.exact)msgs.push(`Toque ${pretty(c.bass)} na corda mais grave.`);
+  const mine=customFor(c.name);
   $('#cvw').innerHTML=`<div class="cvt"><h3>${esc(pretty(c.name))}</h3><div><span class="cvq">${q.nome}${c.bass?', baixo em '+esc(pretty(c.bass)):''}</span><span class="cvn">${chordNotes(c).map(x=>`<i>${esc(pretty(x))}</i>`).join('')}</span></div></div>
     ${msgs.map(m=>`<p class="hint">${esc(m)}</p>`).join('')}
+    ${mine.length?`<h4 style="margin:16px 0 6px">Suas versões</h4><div class="vgrid">${mine.map(v=>{const shape=customVoicing(v);return `<figure class="vcard">${chordSVG(shape,c.name)}<figcaption>${esc(v.label||'Personalizado')}</figcaption></figure>`}).join('')}</div>`:''}
     <div class="vgrid">${r.list.map(v=>`<figure class="vcard">${chordSVG(v,c.name)}<figcaption>${esc(vLabel(v))}</figcaption></figure>`).join('')}</div>`;
+  const list=$('#cuserlist');
+  if(list)list.innerHTML=mine.length?`<h4 style="margin:12px 0 6px">Gerenciar seus acordes</h4>${mine.map(v=>`<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1">${esc(v.label||v.name)} · ${esc(v.f.join(' '))}</span><button class="btn" data-editcustom="${esc(v.id)}">Editar</button><button class="btn" data-delcustom="${esc(v.id)}">Excluir</button></div>`).join('')}`:'';
+  if(list)list.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.editcustom)customChordEditor(c.name,b.dataset.editcustom);if(b.dataset.delcustom&&confirm('Excluir esta versão personalizada?')){customChords=customChords.filter(x=>x.id!==b.dataset.delcustom);saveCustomChords();Object.keys(cvCache).forEach(k=>delete cvCache[k]);drawCL()}};
+}
+
+/* ---------- criador de acordes personalizados ---------- */
+function customChordEditor(defaultName,id){
+  const old=id&&customChords.find(x=>x.id===id),d=$('#dlg');
+  const f=old?old.f.slice():[-1,0,2,2,1,0],fi=old?old.fi.slice():[0,0,2,3,1,0];
+  const mode={finger:1,barre:false,start:null};
+  let barreData=old?.barreData?{...old.barreData}:null;
+  d.innerHTML=`<div class="cueditor"><div class="row" style="justify-content:space-between"><h2>${old?'Editar acorde':'Criar acorde'}</h2><button class="btn" id="cucancel">Fechar</button></div>
+    <label class="f"><span>Nome do acorde</span><input id="cuname" maxlength="24" value="${esc(old?old.name:defaultName||'C')}" placeholder="Ex.: Bm"></label>
+    <p class="hint">Toque nas casas para posicionar os dedos. Para fazer pestana, ative o botão Pestana e toque em duas cordas na mesma casa: início e fim. X abafa; 0 deixa a corda solta.</p>
+    <div class="cu-tools"><b style="font-size:13px">Dedo:</b>${[1,2,3,4].map(n=>`<button class="btn ${n===1?'on':''}" data-finger="${n}">${n}</button>`).join('')}<button class="btn" data-finger="0">Apagar</button><button class="btn" id="cubar" aria-pressed="false">＋ Pestana</button><button class="btn" id="cubarremove" ${barreData?'':'disabled'}>Remover pestana</button><button class="btn" id="cuclear">Limpar desenho</button></div>
+    <div id="cuneck" class="cu-neck" aria-label="Braço do violão para montar o acorde"></div>
+    <div class="cu-preview" id="cupreview"></div>
+    <label class="f"><span>Nome desta posição (opcional)</span><input id="culabel" maxlength="50" value="${esc(old?old.label:'Minha posição')}"></label>
+    <p class="hint" id="cuerr">As cordas aparecem da 6ª (mais grave) à 1ª (mais aguda).</p>
+    <div class="row end"><button class="btn pri" id="cusave">Salvar acorde</button></div></div>`;
+  d.showModal();
+  const render=()=>{
+    $('#cubar').classList.toggle('on',mode.barre);$('#cubar').setAttribute('aria-pressed',String(mode.barre));$('#cubarremove').disabled=!barreData;
+    $('#cuneck').innerHTML=f.map((v,i)=>`<div class="cu-string"><b>${6-i}ª</b><button class="cu-open ${v===-1?'on':''}" data-string="${i}" data-open="x">${v===-1?'X':'X'}</button><button class="cu-open ${v===0?'on':''}" data-string="${i}" data-open="0">0</button>${[1,2,3,4,5].map(fr=>{const isBar=!!barreData&&i>=barreData.start&&i<=barreData.end&&fr===barreData.fret;return `<button class="cu-cell ${v===fr?'on':''} ${isBar?'barre-mark':''}" data-string="${i}" data-fret="${fr}" data-finger="${v===fr?fi[i]:''}" aria-label="${6-i}ª corda, casa ${fr}${isBar?' pestana':''}">${v===fr?fi[i]:isBar?'1':''}</button>`}).join('')}</div>`).join('');
+    const positive=f.filter(x=>x>0),base=positive.length?Math.min(...positive):1;
+    const shape=mkV(f,base,false,fi);if(barreData){shape.barre=true;shape.base=barreData.fret;shape.bi=barreData.start;shape.be=barreData.end;}$('#cupreview').innerHTML=chordSVG(shape,$('#cuname').value.trim()||'Acorde');
+  };
+  $('#cuneck').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.string;if(b.dataset.open){f[i]=b.dataset.open==='x'?-1:0;fi[i]=0}else if(b.dataset.fret){const fr=+b.dataset.fret;if(mode.barre){if(!mode.start){mode.start={i,fr};$('#cuerr').textContent=`Agora toque na corda final, ainda na casa ${fr}, para completar a pestana.`}else{if(mode.start.fr!==fr){$('#cuerr').textContent='Escolha a mesma casa para os dois lados da pestana.';mode.start={i,fr};return}const a=Math.min(mode.start.i,i),z=Math.max(mode.start.i,i);barreData={start:a,end:z,fret:fr};for(let k=a;k<=z;k++){if(f[k]<=0||f[k]===fr){f[k]=fr;fi[k]=1}}mode.start=null;mode.barre=false;$('#cuerr').textContent='Pestana aplicada! Agora escolha outro dedo e marque casas acima dela; a pestana será preservada.'}}else if(f[i]===fr){f[i]=0;fi[i]=0}else{f[i]=fr;fi[i]=mode.finger}}render()};
+  $('.cu-tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.finger!==undefined){mode.finger=+b.dataset.finger;$('.cu-tools').querySelectorAll('[data-finger]').forEach(x=>x.classList.toggle('on',x===b))}else if(b.id==='cubar'){mode.barre=!mode.barre;mode.start=null;$('#cuerr').textContent=mode.barre?'Toque na primeira corda e depois na última, na mesma casa.':'Modo pestana desativado.';render()}else if(b.id==='cubarremove'){if(barreData){for(let k=barreData.start;k<=barreData.end;k++){if(f[k]===barreData.fret&&fi[k]===1){f[k]=0;fi[k]=0}}barreData=null;$('#cuerr').textContent='Pestana removida.';render()}}else if(b.id==='cuclear'){f.fill(0);fi.fill(0);barreData=null;mode.start=null;render()}};
+  $('#cuname').oninput=render;$('#cucancel').onclick=()=>{d.close();drawCL()};
+  $('#cusave').onclick=()=>{
+    const name=$('#cuname').value.trim(),played=f.filter(x=>x>=0);
+    if(!name||!CHORD.test(name)){$('#cuerr').textContent='Nome inválido. Exemplo: C, Bm7 ou F#m.';return}
+    if(!played.length){$('#cuerr').textContent='Marque pelo menos uma corda.';return}
+    const positive=f.filter(x=>x>0),base=positive.length?Math.min(...positive):1;
+    const barre=!!barreData;
+    const item={id:old?old.id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,f:f.slice(),fi:fi.slice(),base,barre,barreData:barreData?{...barreData}:null,label:$('#culabel').value.trim()||'Personalizado',updatedAt:Date.now()};
+    if(old)customChords=customChords.map(x=>x.id===old.id?item:x);else customChords.push(item);
+    saveCustomChords();Object.keys(cvCache).forEach(k=>delete cvCache[k]);d.close();drawCL();toast('Acorde salvo na sua biblioteca.');
+  };
+  render();
 }
 
 /* ===================== Afinador ===================== */
@@ -1824,10 +1894,13 @@ function mergeLib(localSongs,localDel,remote){
   for(const s of R.songs)if(s&&s.id)map.set(s.id,s);
   for(const s of localSongs){const p=map.get(s.id);if(!p||stamp(s)>=stamp(p))map.set(s.id,s)}
   for(const[id,t]of Object.entries(del)){const s=map.get(id);if(s&&stamp(s)<=t)map.delete(id)}
-  return{songs:[...map.values()],deleted:del};
+  const cm=new Map();
+  for(const x of (R.chords||[]))if(x&&x.id)cm.set(x.id,x);
+  for(const x of customChords){const prev=cm.get(x.id);if(!prev||(x.updatedAt||0)>=(prev.updatedAt||0))cm.set(x.id,x)}
+  return{songs:[...map.values()],deleted:del,chords:[...cm.values()]};
 }
 const songSig=a=>a.map(s=>s.id+':'+stamp(s)).sort().join('|');
-const libSig=l=>songSig(l.songs)+'#'+Object.entries(l.deleted||{}).map(([k,v])=>k+':'+v).sort().join('|');
+const libSig=l=>songSig(l.songs)+'#'+Object.entries(l.deleted||{}).map(([k,v])=>k+':'+v).sort().join('|')+'#'+(l.chords||[]).map(x=>x.id+':'+(x.updatedAt||0)).sort().join('|');
 /* aplica o resultado nas cifras locais mantendo os mesmos objetos (telas abertas continuam válidas) */
 function applyMerged(m){
   const by=new Map(songs.map(s=>[s.id,s])),keep=new Set(),next=[];let added=0,changed=false;
@@ -1842,6 +1915,7 @@ function applyMerged(m){
   for(const id of by.keys())if(!keep.has(id))changed=true;
   songs.splice(0,songs.length,...next);
   setDel(m.deleted);
+  if(Array.isArray(m.chords)){const sig=a=>a.map(x=>x.id+':'+(x.updatedAt||0)).sort().join('|');if(sig(customChords)!==sig(m.chords)){customChords=m.chords;try{localStorage.setItem(CKEY,JSON.stringify(customChords))}catch(e){}changed=true}}
   return{added,changed};
 }
 
@@ -1937,14 +2011,14 @@ async function updateBackup(id,data){
 /* ---- backup: baixa, une, aplica e (se mudou algo) envia ---- */
 async function commitBackup(f,remote,merged,opt){
   const ap=applyMerged(merged);
-  const data={app:'cipher',version:2,updatedAt:Date.now(),songs:merged.songs,deleted:merged.deleted};
+  const data={app:'cipher',version:3,updatedAt:Date.now(),songs:merged.songs,deleted:merged.deleted,chords:merged.chords||customChords};
   let up=null;
   if(!f)up=await createBackup(data);
   else if(opt.manual||!remote||libSig(remote)!==libSig(merged))up=await updateBackup(f.id,data);
   const meta=up||f;
   if(meta&&meta.id)Gs.fileId=meta.id;
   Gs.last=up?Date.now():(f&&Date.parse(f.modifiedTime))||Gs.last||Date.now();
-  Gs.size=meta&&meta.size?+meta.size:Gs.size||0;Gs.count=merged.songs.length;gsave();
+  Gs.size=meta&&meta.size?+meta.size:Gs.size||0;Gs.count=merged.songs.length;Gs.chordCount=(merged.chords||[]).length;gsave();
   if(ap.changed){saveLocal();refreshUI()}
   setSync('ok');
   if(opt.restore)toast(ap.added?`${ap.added} cifra${ap.added===1?'':'s'} restaurada${ap.added===1?'':'s'} do Drive.`:'Backup restaurado.');
@@ -1972,7 +2046,7 @@ async function syncNow(opt){
     if(f)remote=await downloadBackup(f.id);
     const merged=mergeLib(songs,getDel(),remote);
     /* primeira vez nesta conta: como no WhatsApp, pergunta antes de restaurar */
-    if(opt.first&&remote&&remote.songs.length&&Gs.askedFor!==Gs.email&&songSig(merged.songs)!==songSig(songs)){
+    if(opt.first&&remote&&(remote.songs.length||(remote.chords||[]).length)&&Gs.askedFor!==Gs.email&&(songSig(merged.songs)!==songSig(songs)||JSON.stringify(merged.chords||[])!==JSON.stringify(customChords))){
       PEND={f,remote,merged};setSync('idle');restoreDialog();return;
     }
     await commitBackup(f,remote,merged,opt);
