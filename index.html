@@ -432,13 +432,13 @@ body.cipher-fullscreen{overflow:hidden;background:#050806}
 body.cipher-fullscreen .top,body.cipher-fullscreen .wrap>*:not(.sheet),
 body.cipher-fullscreen .dock,body.cipher-fullscreen .fab{display:none!important}
 body.cipher-fullscreen #app{padding:0!important;margin:0!important;max-width:none!important}
-body.cipher-fullscreen .sheet{position:fixed;inset:0;z-index:800;margin:0;padding:calc(22px + env(safe-area-inset-top,0px)) 20px calc(26px + env(safe-area-inset-bottom,0px));border:0;border-radius:0;background:#050806;color:#f1f5f2;overflow:auto;overscroll-behavior:contain;font-size:clamp(15px,4.2vw,22px)!important;line-height:1.75;white-space:pre;scrollbar-width:none}
+body.cipher-fullscreen .sheet{position:fixed;inset:0;z-index:800;margin:0;padding:calc(22px + env(safe-area-inset-top,0px)) 20px calc(26px + env(safe-area-inset-bottom,0px));border:0;border-radius:0;background:#050806;color:#f1f5f2;overflow:auto;overscroll-behavior:contain;font-size:calc(clamp(15px,4.2vw,22px) * var(--fs-zoom,1))!important;line-height:1.75;white-space:pre;scrollbar-width:none;touch-action:pan-y}
 body.cipher-fullscreen .sheet::-webkit-scrollbar{display:none}
 body.cipher-fullscreen .sheet .c{color:#42f59a}
 .fs-panel{position:fixed;z-index:850;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(360px,calc(100vw - 28px));padding:14px;border:1px solid rgba(32,233,120,.32);border-radius:20px;background:rgba(9,17,13,.96);color:#eef7f1;box-shadow:0 18px 55px rgba(0,0,0,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .fs-panel[hidden]{display:none}
 .fs-panel .fs-row{display:flex;align-items:center;gap:10px}
-.fs-panel .fs-row+.fs-row{margin-top:12px}
+.fs-panel .fs-row+.fs-row{margin-top:12px}.fs-panel .fs-row.zoom-row{gap:7px}.fs-panel .fs-row.zoom-row button{flex:1;padding:0 9px}.fs-panel .fs-zoom{font:700 12px var(--sans);color:#a9b9af;min-width:42px;text-align:center}
 .fs-panel .fs-title{font:800 14px var(--sans);color:#20e978;margin-right:auto}
 .fs-panel button{height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.07);color:#fff;font:700 13px var(--sans)}
 .fs-panel button.primary{background:#20e978;color:#03160b;border-color:#20e978}
@@ -625,7 +625,7 @@ function cleanPdf(t){
   return t.split('\n').filter(l=>!/cifraclub/i.test(l)&&!/^\s*(p[áa]gina\s*)?\d+\s*(\/|de)\s*\d+\s*$/i.test(l)).join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 
-let autoOn=false,speed=3,raf=0,apos=0,alast=0,at=0,fsTimer=0;
+let autoOn=false,speed=3,raf=0,apos=0,alast=0,at=0,fsTimer=0,fsZoom=1,pinchStart=0,pinchZoom=1,pinchActive=false;
 function stopAuto(){autoOn=false;cancelAnimationFrame(raf)}
 function startAuto(){autoOn=true;const fs=document.body.classList.contains('cipher-fullscreen'),sh=document.querySelector('.sheet');apos=fs&&sh?sh.scrollTop:scrollY;alast=apos;at=performance.now();raf=requestAnimationFrame(tick)}
 function tick(t){
@@ -788,12 +788,14 @@ function hideFsPanel(){const panel=$('#fs-panel');if(panel)panel.hidden=true;cle
 async function enterCipherFullscreen(){
   const sh=$('.sheet');if(!sh)return;
   document.body.classList.add('cipher-fullscreen');
-  const panel=document.createElement('div');panel.id='fs-panel';panel.className='fs-panel';panel.innerHTML=`<div class="fs-row"><span class="fs-title">Leitura limpa</span><button id="fs-close" class="primary">Sair da tela cheia</button></div><div class="fs-row"><button id="fs-play" class="primary">${autoOn?'Ⅱ Pausar':'▶ Iniciar'}</button><input id="fs-speed" type="range" min="1" max="10" value="${speed}" aria-label="Velocidade da rolagem"><span class="fs-speed" id="fs-speed-value">${speed}</span></div>`;
+  const panel=document.createElement('div');panel.id='fs-panel';panel.className='fs-panel';panel.innerHTML=`<div class="fs-row"><span class="fs-title">Leitura limpa</span><button id="fs-close" class="primary">Sair da tela cheia</button></div><div class="fs-row"><button id="fs-play" class="primary">${autoOn?'Ⅱ Pausar':'▶ Iniciar'}</button><input id="fs-speed" type="range" min="1" max="10" value="${speed}" aria-label="Velocidade da rolagem"><span class="fs-speed" id="fs-speed-value">${speed}</span></div><div class="fs-row zoom-row"><button id="fs-zoom-out" aria-label="Diminuir tamanho">A−</button><span class="fs-zoom" id="fs-zoom-value">${Math.round(fsZoom*100)}%</span><button id="fs-zoom-in" aria-label="Aumentar tamanho">A+</button><button id="fs-zoom-auto" class="primary">Ajustar automático</button></div>`;
   document.body.appendChild(panel);
   const hint=document.createElement('div');hint.id='fs-hint';hint.className='fs-hint';hint.textContent='Toque na tela para abrir os controles';document.body.appendChild(hint);
   $('#fs-close').onclick=exitCipherFullscreen;
   $('#fs-play').onclick=()=>{autoOn?stopAuto():startAuto();$('#fs-play').textContent=autoOn?'Ⅱ Pausar':'▶ Iniciar';showFsPanel()};
   $('#fs-speed').oninput=e=>{speed=+e.target.value;s.sp=speed;$('#fs-speed-value').textContent=speed;save();showFsPanel()};
+  $('#fs-zoom-out').onclick=()=>setFsZoom(fsZoom-.1);$('#fs-zoom-in').onclick=()=>setFsZoom(fsZoom+.1);$('#fs-zoom-auto').onclick=()=>autoFitSong(sh);
+  sh.addEventListener('touchstart',fullscreenPinchStart,{passive:false});sh.addEventListener('touchmove',fullscreenPinchMove,{passive:false});sh.addEventListener('touchend',fullscreenPinchEnd,{passive:false});sh.addEventListener('touchcancel',fullscreenPinchEnd,{passive:false});
   sh.addEventListener('click',fullscreenSheetTap);
   document.addEventListener('pointerdown',fullscreenOutsideTap);
   document.addEventListener('keydown',fullscreenKey);
@@ -801,8 +803,17 @@ async function enterCipherFullscreen(){
   showFsPanel();
   try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){}
 }
+function setFsZoom(value){fsZoom=Math.max(.55,Math.min(1.8,value));document.querySelector('.sheet')?.style.setProperty('--fs-zoom',fsZoom);const v=$('#fs-zoom-value');if(v)v.textContent=Math.round(fsZoom*100)+'%';showFsPanel()}
+function autoFitSong(sh){
+  if(!sh)return;const cs=getComputedStyle(sh),font=parseFloat(cs.fontSize),family=cs.fontFamily,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');ctx.font=`${cs.fontWeight} ${font}px ${family}`;
+  const lines=sh.textContent.split('\n');let widest=0;for(const line of lines)widest=Math.max(widest,ctx.measureText(line).width);
+  const available=Math.max(100,sh.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-4);setFsZoom(widest>0?Math.min(1,available/widest):1);
+}
+function fullscreenPinchStart(e){if(e.touches.length===2){e.preventDefault();pinchActive=true;pinchStart=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);pinchZoom=fsZoom;hideFsPanel()}}
+function fullscreenPinchMove(e){if(!pinchActive||e.touches.length!==2)return;e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);setFsZoom(pinchZoom*d/Math.max(1,pinchStart))}
+function fullscreenPinchEnd(e){if(pinchActive&&e.touches.length<2){pinchActive=false;showFsPanel()}}
 function fullscreenSheetTap(e){
-  if(e.target.closest('.ch'))return;
+  if(pinchActive||e.target.closest('.ch'))return;
   const panel=$('#fs-panel');if(panel?.hidden)showFsPanel();else hideFsPanel();
 }
 function fullscreenOutsideTap(e){if(!document.body.classList.contains('cipher-fullscreen'))return;if(e.target.closest('#fs-panel')||e.target.closest('.sheet'))return;hideFsPanel()}
@@ -810,7 +821,7 @@ function fullscreenKey(e){if(e.key==='Escape'&&document.body.classList.contains(
 function fullscreenNativeChange(){if(!document.fullscreenElement&&document.body.classList.contains('cipher-fullscreen'))exitCipherFullscreen()}
 async function exitCipherFullscreen(){
   stopAuto();hideFsPanel();document.body.classList.remove('cipher-fullscreen');
-  $('.sheet')?.removeEventListener('click',fullscreenSheetTap);
+  const oldSheet=$('.sheet');oldSheet?.removeEventListener('click',fullscreenSheetTap);oldSheet?.removeEventListener('touchstart',fullscreenPinchStart);oldSheet?.removeEventListener('touchmove',fullscreenPinchMove);oldSheet?.removeEventListener('touchend',fullscreenPinchEnd);oldSheet?.removeEventListener('touchcancel',fullscreenPinchEnd);
   document.removeEventListener('pointerdown',fullscreenOutsideTap);document.removeEventListener('keydown',fullscreenKey);document.removeEventListener('fullscreenchange',fullscreenNativeChange);
   $('#fs-panel')?.remove();$('#fs-hint')?.remove();
   try{if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen()}catch(e){}
